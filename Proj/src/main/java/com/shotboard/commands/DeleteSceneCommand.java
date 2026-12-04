@@ -1,6 +1,10 @@
 package com.shotboard.commands;
 
 import com.shotboard.models.Scene;
+import com.shotboard.models.Shot;
+
+import java.util.List;
+import java.util.Objects;
 
 public class DeleteSceneCommand implements Command<Void> {
 
@@ -15,9 +19,11 @@ public class DeleteSceneCommand implements Command<Void> {
     @Override
     public Void execute() {
         Scene scene = context.requireScene(id);
+        List<String> frames = scene.getShots().stream().map(Shot::getFrameImage).filter(Objects::nonNull).toList();
         // keep the movie's scene list in sync, so the cascade does not re-save the deleted scene
         scene.getMovie().removeScene(scene);
-        context.getScenesRepository().deleteById(id);
+        context.getScenesRepository().deleteById(id); // cascades to the shots of the scene
+        frames.forEach(context.getFrameStorage()::delete);
         return null;
     }
 }

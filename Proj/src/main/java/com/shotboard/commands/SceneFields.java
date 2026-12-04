@@ -1,10 +1,7 @@
 package com.shotboard.commands;
 
-import com.shotboard.controllers.BadRequestException;
 import com.shotboard.models.Movie;
 import com.shotboard.models.Scene;
-
-import java.util.Objects;
 
 /**
  * Validates the editable fields of a scene received from the client and copies them on a {@link Scene}
@@ -26,16 +23,7 @@ final class SceneFields {
      * A number already used by another scene of the same movie is rejected.
      */
     static int resolveNumber(CommandContext context, Movie movie, Integer requested, Scene self) {
-        var scenes = context.getScenesRepository().findAllByParentId(movie.getId());
-        if (requested == null) {
-            return scenes.stream().mapToInt(Scene::getNumber).max().orElse(0) + 1;
-        }
-        int number = CommandContext.requirePositive(requested, "Scene number");
-        boolean taken = scenes.stream()
-                .anyMatch(scene -> scene.getNumber() == number && (self == null || !Objects.equals(scene.getId(), self.getId())));
-        if (taken) {
-            throw new BadRequestException("Scene number " + number + " already exists in this movie");
-        }
-        return number;
+        return CommandContext.resolveNumber(context.getScenesRepository().findAllByParentId(movie.getId()),
+                Scene::getNumber, Scene::getId, requested, self == null ? null : self.getId(), "Scene", "movie");
     }
 }
