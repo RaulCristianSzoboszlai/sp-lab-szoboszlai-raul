@@ -1,6 +1,11 @@
 package com.shotboard.models;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Root of the storyboard tree: the whole film project (Movie -> Scene -> Shot).
@@ -21,6 +26,12 @@ public class Movie {
     private String description;
 
     private String director;
+
+    // deleting a movie deletes its scenes; a scene removed from the list is deleted (orphanRemoval)
+    @OneToMany(mappedBy = "movie", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("number ASC")
+    @JsonIgnore // the full nested structure is served only by /api/movies/{id}/tree
+    private List<Scene> scenes = new ArrayList<>();
 
     public Movie() {
     }
@@ -67,5 +78,26 @@ public class Movie {
 
     public void setDirector(String director) {
         this.director = director;
+    }
+
+    public List<Scene> getScenes() {
+        return scenes;
+    }
+
+    /**
+     * Adds the scene to this movie, keeping both sides of the relationship in sync.
+     */
+    public void addScene(Scene scene) {
+        scenes.add(scene);
+        scene.setMovie(this);
+    }
+
+    public void removeScene(Scene scene) {
+        scenes.remove(scene);
+    }
+
+    @JsonProperty(value = "sceneCount", access = JsonProperty.Access.READ_ONLY)
+    public int getSceneCount() {
+        return scenes.size();
     }
 }
