@@ -1,0 +1,19 @@
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+
+### Uploaded storyboard frames (stored on disk, only the filename is in the DB) ###
+uploads/
+
+### H2 database files ###
+*.mv.db
+*.trace.db
+
+### IntelliJ IDEA ###
+.idea/
+*.iws
+*.iml
+*.ipr
+
+### VS Code ###
+.vscode/
