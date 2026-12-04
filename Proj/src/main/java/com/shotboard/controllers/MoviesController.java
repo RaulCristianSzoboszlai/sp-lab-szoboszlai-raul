@@ -2,7 +2,6 @@ package com.shotboard.controllers;
 
 import com.shotboard.commands.*;
 import com.shotboard.models.Movie;
-import com.shotboard.persistence.CrudRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,8 +17,8 @@ public class MoviesController {
 
     private final CommandContext commandContext;
 
-    public MoviesController(CrudRepository<Movie, Long> moviesRepository) {
-        this.commandContext = new CommandContext(moviesRepository);
+    public MoviesController(CommandContext commandContext) {
+        this.commandContext = commandContext;
     }
 
     @GetMapping

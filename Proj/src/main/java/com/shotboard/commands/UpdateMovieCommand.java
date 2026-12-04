@@ -1,5 +1,6 @@
 package com.shotboard.commands;
 
+import com.shotboard.controllers.BadRequestException;
 import com.shotboard.models.Movie;
 
 public class UpdateMovieCommand implements Command<Movie> {
@@ -18,7 +19,7 @@ public class UpdateMovieCommand implements Command<Movie> {
     public Movie execute() {
         Movie movie = context.requireMovie(id);
         if (movieData == null) {
-            throw new IllegalArgumentException("Movie data is required");
+            throw new BadRequestException("Movie data is required");
         }
         MovieFields.copy(movieData, movie);
         return context.getMoviesRepository().save(movie);

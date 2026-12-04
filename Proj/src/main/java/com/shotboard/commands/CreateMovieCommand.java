@@ -1,5 +1,6 @@
 package com.shotboard.commands;
 
+import com.shotboard.controllers.BadRequestException;
 import com.shotboard.models.Movie;
 
 public class CreateMovieCommand implements Command<Movie> {
@@ -15,7 +16,7 @@ public class CreateMovieCommand implements Command<Movie> {
     @Override
     public Movie execute() {
         if (movieData == null) {
-            throw new IllegalArgumentException("Movie data is required");
+            throw new BadRequestException("Movie data is required");
         }
         Movie movie = new Movie();
         MovieFields.copy(movieData, movie);
