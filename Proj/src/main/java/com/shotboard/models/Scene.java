@@ -4,6 +4,9 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * A continuous moment of the story in one place and time; child of a {@link Movie}.
  */
@@ -32,6 +35,12 @@ public class Scene {
     @JoinColumn(name = "movie_id", nullable = false)
     @JsonIgnore // back-reference: the JSON exposes only movieId, avoiding Movie <-> Scene recursion
     private Movie movie;
+
+    // deleting a scene deletes its shots; a shot removed from the list is deleted (orphanRemoval)
+    @OneToMany(mappedBy = "scene", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("number ASC")
+    @JsonIgnore // the full nested structure is served only by /api/movies/{id}/tree
+    private List<Shot> shots = new ArrayList<>();
 
     public Scene() {
     }
@@ -92,5 +101,26 @@ public class Scene {
     @JsonProperty(value = "movieId", access = JsonProperty.Access.READ_ONLY)
     public Long getMovieId() {
         return movie == null ? null : movie.getId();
+    }
+
+    public List<Shot> getShots() {
+        return shots;
+    }
+
+    /**
+     * Adds the shot to this scene, keeping both sides of the relationship in sync.
+     */
+    public void addShot(Shot shot) {
+        shots.add(shot);
+        shot.setScene(this);
+    }
+
+    public void removeShot(Shot shot) {
+        shots.remove(shot);
+    }
+
+    @JsonProperty(value = "shotCount", access = JsonProperty.Access.READ_ONLY)
+    public int getShotCount() {
+        return shots.size();
     }
 }
