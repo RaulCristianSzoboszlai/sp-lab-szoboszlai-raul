@@ -1,6 +1,7 @@
 package com.shotboard.controllers;
 
 import com.shotboard.commands.*;
+import com.shotboard.dto.MovieSummary;
 import com.shotboard.dto.TreeNode;
 import com.shotboard.models.Movie;
 import org.springframework.http.ResponseEntity;
@@ -49,6 +50,14 @@ public class MoviesController {
     @GetMapping("/{id}/tree")
     public ResponseEntity<TreeNode> getMovieTree(@PathVariable Long id) {
         return ResponseEntity.ok(new GetMovieTreeCommand(commandContext, id).execute());
+    }
+
+    /**
+     * Production summary: runtime, shots per scene, longest scene, shots grouped by location / camera angle / time of day.
+     */
+    @GetMapping("/{id}/summary")
+    public ResponseEntity<MovieSummary> getMovieSummary(@PathVariable Long id) {
+        return ResponseEntity.ok(new GetMovieSummaryCommand(commandContext, id).execute());
     }
 
     @DeleteMapping("/{id}")

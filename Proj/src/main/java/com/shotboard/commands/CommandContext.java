@@ -8,6 +8,7 @@ import com.shotboard.models.Shot;
 import com.shotboard.persistence.ChildCrudRepository;
 import com.shotboard.persistence.CrudRepository;
 import com.shotboard.storage.FrameStorage;
+import com.shotboard.strategy.ShotGroupingStrategy;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -16,7 +17,8 @@ import java.util.function.Function;
 
 /**
  * Command pattern - Receiver side: shared context of the commands; stores the repositories
- * used to access the data layer and the frame storage, plus small helpers used by several commands.
+ * used to access the data layer, the frame storage and the shot grouping strategies,
+ * plus small helpers used by several commands.
  * <p>
  * Singleton Spring bean: its collaborators are injected through the constructor (Dependency Injection)
  * and the context itself is injected into the controllers that build the commands.
@@ -28,15 +30,21 @@ public class CommandContext {
     private final ChildCrudRepository<Scene, Long> scenesRepository;
     private final ChildCrudRepository<Shot, Long> shotsRepository;
     private final FrameStorage frameStorage;
+    private final List<ShotGroupingStrategy> groupingStrategies;
 
+    /**
+     * @param groupingStrategies every {@link ShotGroupingStrategy} bean, in {@code @Order} order (Strategy pattern)
+     */
     public CommandContext(CrudRepository<Movie, Long> moviesRepository,
                           ChildCrudRepository<Scene, Long> scenesRepository,
                           ChildCrudRepository<Shot, Long> shotsRepository,
-                          FrameStorage frameStorage) {
+                          FrameStorage frameStorage,
+                          List<ShotGroupingStrategy> groupingStrategies) {
         this.moviesRepository = moviesRepository;
         this.scenesRepository = scenesRepository;
         this.shotsRepository = shotsRepository;
         this.frameStorage = frameStorage;
+        this.groupingStrategies = List.copyOf(groupingStrategies);
     }
 
     public CrudRepository<Movie, Long> getMoviesRepository() {
@@ -53,6 +61,10 @@ public class CommandContext {
 
     public FrameStorage getFrameStorage() {
         return frameStorage;
+    }
+
+    public List<ShotGroupingStrategy> getGroupingStrategies() {
+        return groupingStrategies;
     }
 
     Movie requireMovie(Long id) {
