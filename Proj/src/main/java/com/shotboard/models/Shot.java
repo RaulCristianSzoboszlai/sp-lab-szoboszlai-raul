@@ -2,14 +2,20 @@ package com.shotboard.models;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.shotboard.visitor.StoryVisitor;
 import jakarta.persistence.*;
+
+import java.util.List;
 
 /**
  * One recording from a single camera position; child of a {@link Scene} (leaf of the tree).
+ * <p>
+ * Composite pattern - Leaf participant: it has no children.
+ * Visitor pattern - ConcreteElement participant.
  */
 @Entity
 @Table(uniqueConstraints = @UniqueConstraint(columnNames = {"scene_id", "shot_number"}))
-public class Shot {
+public class Shot implements StoryElement {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -152,5 +158,25 @@ public class Shot {
     @JsonProperty(value = "frameUrl", access = JsonProperty.Access.READ_ONLY)
     public String getFrameUrl() {
         return frameImage == null || id == null ? null : "/api/shots/" + id + "/frame";
+    }
+
+    /**
+     * Label in the tree, e.g. "Shot 1.2: Close-up on character's face".
+     */
+    @Override
+    @JsonIgnore
+    public String getLabel() {
+        return "Shot " + getCode() + ": " + description;
+    }
+
+    @Override
+    @JsonIgnore
+    public List<StoryElement> getChildren() {
+        return List.of();
+    }
+
+    @Override
+    public void accept(StoryVisitor visitor) {
+        visitor.visit(this);
     }
 }
