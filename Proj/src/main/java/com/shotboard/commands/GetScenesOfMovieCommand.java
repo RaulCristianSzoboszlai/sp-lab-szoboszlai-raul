@@ -4,6 +4,9 @@ import com.shotboard.models.Scene;
 
 import java.util.List;
 
+/**
+ * Command pattern - ConcreteCommand participant: returns the scenes of a movie, ordered by number.
+ */
 public class GetScenesOfMovieCommand implements Command<List<Scene>> {
 
     private final CommandContext context;

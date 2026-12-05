@@ -4,6 +4,9 @@ import com.shotboard.models.Movie;
 
 import java.util.List;
 
+/**
+ * Command pattern - ConcreteCommand participant: returns all the movies.
+ */
 public class GetAllMoviesCommand implements Command<List<Movie>> {
 
     private final CommandContext context;

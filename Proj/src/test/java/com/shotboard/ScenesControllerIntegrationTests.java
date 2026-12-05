@@ -11,6 +11,9 @@ import java.net.http.HttpResponse;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Integration tests of the scene endpoints: CRUD, automatic numbering, validation and cascade delete.
+ */
 @ActiveProfiles("test") // in-memory database, see application-test.properties
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class ScenesControllerIntegrationTests {

@@ -4,6 +4,9 @@ import com.shotboard.models.Shot;
 
 import java.util.List;
 
+/**
+ * Command pattern - ConcreteCommand participant: returns the shots of a scene, ordered by number.
+ */
 public class GetShotsOfSceneCommand implements Command<List<Shot>> {
 
     private final CommandContext context;

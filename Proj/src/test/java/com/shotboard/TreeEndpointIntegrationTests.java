@@ -15,6 +15,9 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Integration tests of {@code GET /api/movies/{id}/tree} (Composite + Visitor).
+ */
 @ActiveProfiles("test") // in-memory database, see application-test.properties
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class TreeEndpointIntegrationTests {

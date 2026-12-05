@@ -4,7 +4,7 @@ import com.shotboard.models.Shot;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
- * Saves (or replaces) the storyboard frame image of a shot.
+ * Command pattern - ConcreteCommand participant: saves (or replaces) the storyboard frame image of a shot.
  */
 public class UploadFrameCommand implements Command<Shot> {
 

@@ -6,7 +6,8 @@ import com.shotboard.storage.FrameImage;
 import com.shotboard.storage.FrameImageProxy;
 
 /**
- * Returns the storyboard frame of a shot as a lazy {@link FrameImageProxy}: the bytes are read from disk
+ * Command pattern - ConcreteCommand participant: returns the storyboard frame of a shot.
+ * The result is a lazy {@link FrameImageProxy} (Proxy pattern): the bytes are read from disk
  * only if the caller asks for the content.
  */
 public class GetFrameCommand implements Command<FrameImage> {

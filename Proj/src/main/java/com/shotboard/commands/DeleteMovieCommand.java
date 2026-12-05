@@ -6,6 +6,9 @@ import com.shotboard.models.Shot;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * Command pattern - ConcreteCommand participant: deletes a movie together with its scenes, shots and their frame files.
+ */
 public class DeleteMovieCommand implements Command<Void> {
 
     private final CommandContext context;

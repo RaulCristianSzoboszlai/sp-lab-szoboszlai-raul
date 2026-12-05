@@ -11,6 +11,9 @@ import java.net.http.HttpResponse;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Integration tests of {@code /api/movies}: CRUD, validation (400) and unknown ids (404).
+ */
 @ActiveProfiles("test") // in-memory database, see application-test.properties
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class MoviesControllerIntegrationTests {

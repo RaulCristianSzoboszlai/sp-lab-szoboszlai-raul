@@ -14,6 +14,9 @@ import java.net.http.HttpResponse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * The application starts, serves the web interface and exposes the H2 console.
+ */
 @ActiveProfiles("test") // in-memory database, see application-test.properties
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class ShotBoardApplicationTests {

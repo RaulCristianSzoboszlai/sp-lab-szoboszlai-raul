@@ -3,6 +3,9 @@ package com.shotboard.commands;
 import com.shotboard.controllers.BadRequestException;
 import com.shotboard.models.Movie;
 
+/**
+ * Command pattern - ConcreteCommand participant: updates the fields of a movie.
+ */
 public class UpdateMovieCommand implements Command<Movie> {
 
     private final CommandContext context;
