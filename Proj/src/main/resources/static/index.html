@@ -4,9 +4,33 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>ShotBoard</title>
+    <meta name="description" content="ShotBoard - film storyboard planner: movies, scenes, shots and a production summary.">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/style.css">
+    <script type="module" src="js/app.js"></script>
 </head>
 <body>
-<h1>ShotBoard</h1>
-<p>Film storyboard planner &ndash; coming soon.</p>
+<header class="topbar">
+    <a class="brand" href="#/movies">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>ShotBoard</span>
+    </a>
+    <nav class="topnav" aria-label="Main">
+        <a href="#/movies" data-nav="movies">Movies</a>
+    </nav>
+    <span id="live-status" class="live-status" role="status" title="Live updates from other windows">Connecting&hellip;</span>
+</header>
+
+<main id="app" class="page" tabindex="-1">
+    <p class="loading">Loading&hellip;</p>
+</main>
+
+<!-- filled by app.js: add / edit forms and delete confirmations -->
+<dialog id="form-dialog" class="dialog" aria-labelledby="form-dialog-title"></dialog>
+<dialog id="confirm-dialog" class="dialog dialog-small" aria-labelledby="confirm-dialog-title"></dialog>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<noscript><p class="page">ShotBoard needs JavaScript to run.</p></noscript>
 </body>
 </html>

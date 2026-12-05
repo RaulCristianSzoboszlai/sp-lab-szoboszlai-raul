@@ -2,6 +2,8 @@ package com.shotboard.controllers;
 
 import com.shotboard.commands.*;
 import com.shotboard.models.Shot;
+import com.shotboard.observer.StoryboardChange;
+import com.shotboard.observer.StoryboardChangeSubject;
 import com.shotboard.storage.FrameImage;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
@@ -14,16 +16,26 @@ import java.net.URI;
 import java.util.List;
 
 /**
- * REST API for the shots of a scene and their storyboard frames. Every operation is delegated to a {@link Command}.
+ * REST API for the shots of a scene and their storyboard frames. Every operation is delegated to a {@link Command};
+ * every change is announced to the {@link StoryboardChangeSubject}.
  */
 @RestController
 @RequestMapping("/api")
 public class ShotsController {
 
     private final CommandContext commandContext;
+    private final StoryboardChangeSubject changes;
 
-    public ShotsController(CommandContext commandContext) {
+    /**
+     * @param subject notified after every successful change, so the browsers showing the movie refresh (Observer)
+     */
+    public ShotsController(CommandContext commandContext, StoryboardChangeSubject subject) {
         this.commandContext = commandContext;
+        this.changes = subject;
+    }
+
+    private static Long movieIdOf(Shot shot) {
+        return shot.getScene().getMovieId();
     }
 
     @GetMapping("/scenes/{sceneId}/shots")
@@ -34,6 +46,7 @@ public class ShotsController {
     @PostMapping("/scenes/{sceneId}/shots")
     public ResponseEntity<Shot> createShot(@PathVariable Long sceneId, @RequestBody Shot shot) {
         Shot saved = new CreateShotCommand(commandContext, sceneId, shot).execute();
+        changes.changed(movieIdOf(saved), StoryboardChange.SHOT, StoryboardChange.CREATED, saved.getId());
         return ResponseEntity.created(URI.create("/api/shots/" + saved.getId())).body(saved);
     }
 
@@ -44,12 +57,16 @@ public class ShotsController {
 
     @PutMapping("/shots/{id}")
     public ResponseEntity<Shot> updateShot(@PathVariable Long id, @RequestBody Shot shot) {
-        return ResponseEntity.ok(new UpdateShotCommand(commandContext, id, shot).execute());
+        Shot updated = new UpdateShotCommand(commandContext, id, shot).execute();
+        changes.changed(movieIdOf(updated), StoryboardChange.SHOT, StoryboardChange.UPDATED, id);
+        return ResponseEntity.ok(updated);
     }
 
     @DeleteMapping("/shots/{id}")
     public ResponseEntity<Void> deleteShot(@PathVariable Long id) {
+        Long movieId = movieIdOf(new GetShotByIdCommand(commandContext, id).execute()); // 404 if unknown
         new DeleteShotCommand(commandContext, id).execute();
+        changes.changed(movieId, StoryboardChange.SHOT, StoryboardChange.DELETED, id);
         return ResponseEntity.noContent().build();
     }
 
@@ -58,7 +75,9 @@ public class ShotsController {
      */
     @PostMapping(value = "/shots/{id}/frame", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Shot> uploadFrame(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
-        return ResponseEntity.ok(new UploadFrameCommand(commandContext, id, file).execute());
+        Shot updated = new UploadFrameCommand(commandContext, id, file).execute();
+        changes.changed(movieIdOf(updated), StoryboardChange.FRAME, StoryboardChange.UPDATED, id);
+        return ResponseEntity.ok(updated);
     }
 
     /**
@@ -82,7 +101,8 @@ public class ShotsController {
 
     @DeleteMapping("/shots/{id}/frame")
     public ResponseEntity<Void> deleteFrame(@PathVariable Long id) {
-        new DeleteFrameCommand(commandContext, id).execute();
+        Shot shot = new DeleteFrameCommand(commandContext, id).execute();
+        changes.changed(movieIdOf(shot), StoryboardChange.FRAME, StoryboardChange.DELETED, id);
         return ResponseEntity.noContent().build();
     }
 }
