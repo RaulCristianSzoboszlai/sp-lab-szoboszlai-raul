@@ -2,6 +2,7 @@ package com.shotboard.models;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.shotboard.visitor.StoryVisitor;
 import jakarta.persistence.*;
 
 import java.util.ArrayList;
@@ -9,10 +10,13 @@ import java.util.List;
 
 /**
  * A continuous moment of the story in one place and time; child of a {@link Movie}.
+ * <p>
+ * Composite pattern - Composite participant: its children are the {@link Shot}s.
+ * Visitor pattern - ConcreteElement participant.
  */
 @Entity
 @Table(uniqueConstraints = @UniqueConstraint(columnNames = {"movie_id", "scene_number"}))
-public class Scene {
+public class Scene implements StoryElement {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -122,5 +126,29 @@ public class Scene {
     @JsonProperty(value = "shotCount", access = JsonProperty.Access.READ_ONLY)
     public int getShotCount() {
         return shots.size();
+    }
+
+    /**
+     * Label in the tree, e.g. "Scene 1: Train station (Night)"; the time of day is left out when unknown.
+     */
+    @Override
+    @JsonIgnore
+    public String getLabel() {
+        String label = "Scene " + number + ": " + title;
+        return timeOfDay == null ? label : label + " (" + timeOfDay.getLabel() + ")";
+    }
+
+    @Override
+    @JsonIgnore
+    public List<Shot> getChildren() {
+        return shots;
+    }
+
+    @Override
+    public void accept(StoryVisitor visitor) {
+        visitor.visit(this);
+        for (Shot shot : shots) {
+            shot.accept(visitor);
+        }
     }
 }

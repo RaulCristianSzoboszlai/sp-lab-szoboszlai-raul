@@ -1,6 +1,7 @@
 package com.shotboard.controllers;
 
 import com.shotboard.commands.*;
+import com.shotboard.dto.TreeNode;
 import com.shotboard.models.Movie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -40,6 +41,14 @@ public class MoviesController {
     @PutMapping("/{id}")
     public ResponseEntity<Movie> updateMovie(@PathVariable Long id, @RequestBody Movie movie) {
         return ResponseEntity.ok(new UpdateMovieCommand(commandContext, id, movie).execute());
+    }
+
+    /**
+     * The whole Movie -> Scene -> Shot tree of the movie (the flat endpoints never nest children).
+     */
+    @GetMapping("/{id}/tree")
+    public ResponseEntity<TreeNode> getMovieTree(@PathVariable Long id) {
+        return ResponseEntity.ok(new GetMovieTreeCommand(commandContext, id).execute());
     }
 
     @DeleteMapping("/{id}")

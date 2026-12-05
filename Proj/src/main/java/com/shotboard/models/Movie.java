@@ -2,6 +2,7 @@ package com.shotboard.models;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.shotboard.visitor.StoryVisitor;
 import jakarta.persistence.*;
 
 import java.util.ArrayList;
@@ -9,9 +10,12 @@ import java.util.List;
 
 /**
  * Root of the storyboard tree: the whole film project (Movie -> Scene -> Shot).
+ * <p>
+ * Composite pattern - Composite participant (root): its children are the {@link Scene}s.
+ * Visitor pattern - ConcreteElement participant.
  */
 @Entity
-public class Movie {
+public class Movie implements StoryElement {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -99,5 +103,28 @@ public class Movie {
     @JsonProperty(value = "sceneCount", access = JsonProperty.Access.READ_ONLY)
     public int getSceneCount() {
         return scenes.size();
+    }
+
+    /**
+     * Label in the tree: the title, e.g. "The Last Train".
+     */
+    @Override
+    @JsonIgnore
+    public String getLabel() {
+        return title;
+    }
+
+    @Override
+    @JsonIgnore
+    public List<Scene> getChildren() {
+        return scenes;
+    }
+
+    @Override
+    public void accept(StoryVisitor visitor) {
+        visitor.visit(this);
+        for (Scene scene : scenes) {
+            scene.accept(visitor);
+        }
     }
 }
