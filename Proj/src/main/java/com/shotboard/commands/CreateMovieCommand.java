@@ -3,6 +3,9 @@ package com.shotboard.commands;
 import com.shotboard.controllers.BadRequestException;
 import com.shotboard.models.Movie;
 
+/**
+ * Command pattern - ConcreteCommand participant: creates a movie after validating its fields.
+ */
 public class CreateMovieCommand implements Command<Movie> {
 
     private final CommandContext context;

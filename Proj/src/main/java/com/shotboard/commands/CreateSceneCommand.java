@@ -4,6 +4,9 @@ import com.shotboard.controllers.BadRequestException;
 import com.shotboard.models.Movie;
 import com.shotboard.models.Scene;
 
+/**
+ * Command pattern - ConcreteCommand participant: adds a scene to a movie; without a number it gets the next free one.
+ */
 public class CreateSceneCommand implements Command<Scene> {
 
     private final CommandContext context;

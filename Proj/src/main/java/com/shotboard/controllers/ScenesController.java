@@ -13,6 +13,9 @@ import java.util.List;
 /**
  * REST API for the scenes of a movie. Every operation is delegated to a {@link Command}; every change is announced
  * to the {@link StoryboardChangeSubject}.
+ * <p>
+ * Command pattern - Client / Invoker participant: builds the concrete commands and executes them.
+ * Observer pattern - notifies the ConcreteSubject after every successful change.
  */
 @RestController
 @RequestMapping("/api")

@@ -3,6 +3,9 @@ package com.shotboard.commands;
 import com.shotboard.controllers.BadRequestException;
 import com.shotboard.models.Shot;
 
+/**
+ * Command pattern - ConcreteCommand participant: updates the fields (and optionally the number) of a shot.
+ */
 public class UpdateShotCommand implements Command<Shot> {
 
     private final CommandContext context;

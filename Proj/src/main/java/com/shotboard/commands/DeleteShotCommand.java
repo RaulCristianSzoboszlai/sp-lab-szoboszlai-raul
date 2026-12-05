@@ -2,6 +2,9 @@ package com.shotboard.commands;
 
 import com.shotboard.models.Shot;
 
+/**
+ * Command pattern - ConcreteCommand participant: deletes a shot and its frame file.
+ */
 public class DeleteShotCommand implements Command<Void> {
 
     private final CommandContext context;

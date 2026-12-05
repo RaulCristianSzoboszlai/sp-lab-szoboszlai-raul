@@ -4,7 +4,7 @@ import com.shotboard.controllers.NotFoundException;
 import com.shotboard.models.Shot;
 
 /**
- * Removes the storyboard frame of a shot (the shot itself is kept).
+ * Command pattern - ConcreteCommand participant: removes the storyboard frame of a shot (the shot itself is kept).
  */
 public class DeleteFrameCommand implements Command<Shot> {
 

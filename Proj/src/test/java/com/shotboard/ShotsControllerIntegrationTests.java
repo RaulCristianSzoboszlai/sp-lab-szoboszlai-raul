@@ -14,6 +14,9 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Integration tests of the shot endpoints and of the storyboard frame upload / download / cleanup.
+ */
 @ActiveProfiles("test") // in-memory database + temporary upload folder, see application-test.properties
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class ShotsControllerIntegrationTests {
