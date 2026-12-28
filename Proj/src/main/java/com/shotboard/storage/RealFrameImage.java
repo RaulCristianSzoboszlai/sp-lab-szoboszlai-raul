@@ -1,15 +1,16 @@
 package com.shotboard.storage;
 
+import org.springframework.data.mongodb.gridfs.GridFsResource;
+
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.Instant;
 
 /**
- * Proxy pattern - RealSubject participant: the frame image with all its bytes read from disk.
- * Creating it is the expensive operation (up to 5 MB read in memory), so it is created only by the
- * {@link FrameImageProxy}, and only when the content is requested.
+ * Proxy pattern - RealSubject participant: the frame image with all its bytes read from MongoDB GridFS.
+ * Creating it is the expensive operation (up to 5 MB downloaded from the database server), so it is created
+ * only by the {@link FrameImageProxy}, and only when the content is requested.
  */
 public class RealFrameImage implements FrameImage {
 
@@ -18,14 +19,14 @@ public class RealFrameImage implements FrameImage {
     private final Instant lastModified;
     private final byte[] content;
 
-    public RealFrameImage(Path path) {
-        try {
-            this.filename = path.getFileName().toString();
-            this.contentType = FrameStorage.contentTypeOf(filename);
-            this.lastModified = Files.getLastModifiedTime(path).toInstant();
-            this.content = Files.readAllBytes(path);
+    public RealFrameImage(GridFsResource resource) {
+        this.filename = resource.getFilename();
+        this.contentType = FrameStorage.contentTypeOf(filename);
+        try (InputStream in = resource.getInputStream()) {
+            this.lastModified = Instant.ofEpochMilli(resource.lastModified());
+            this.content = in.readAllBytes();
         } catch (IOException e) {
-            throw new UncheckedIOException("Could not read the storyboard frame " + path.getFileName(), e);
+            throw new UncheckedIOException("Could not read the storyboard frame " + filename, e);
         }
     }
 

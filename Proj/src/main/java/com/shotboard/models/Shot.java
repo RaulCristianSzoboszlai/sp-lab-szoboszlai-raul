@@ -25,7 +25,7 @@ public class Shot implements StoryElement {
 
     private String dialogue;
 
-    // only the filename of the storyboard frame (e.g. "shot-12.png"); the image itself is on disk; null = no frame
+    // only the filename of the storyboard frame (e.g. "shot-12.png"); the image itself is in GridFS; null = no frame
     @JsonProperty(access = JsonProperty.Access.READ_ONLY) // set only by the upload endpoint
     private String frameImage;
 

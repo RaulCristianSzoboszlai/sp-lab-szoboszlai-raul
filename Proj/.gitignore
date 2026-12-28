@@ -2,9 +2,6 @@ HELP.md
 target/
 .mvn/wrapper/maven-wrapper.jar
 
-### Uploaded storyboard frames (stored on disk, only the filename is in the DB) ###
-uploads/
-
 ### IntelliJ IDEA ###
 .idea/
 *.iws

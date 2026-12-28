@@ -23,7 +23,7 @@ labs (see [Design patterns](#design-patterns)). The original idea is in [`PROJEC
 | Part | Technology |
 |---|---|
 | Backend | Java 21, Spring Boot 4.1 (REST API) |
-| Persistence | MongoDB 8 through Spring Data MongoDB (local, in Docker, or on another machine such as MongoDB Atlas) |
+| Persistence | MongoDB 8 through Spring Data MongoDB, images in GridFS (local, in Docker, or on another machine such as MongoDB Atlas) |
 | Frontend | HTML + CSS + vanilla JavaScript (ES modules, `fetch`, `EventSource`); no frameworks, no CDNs, works offline |
 | Build | Maven (wrapper included) |
 | Tests | JUnit 5, Spring Boot Test, Testcontainers (a throwaway MongoDB in Docker) |
@@ -109,9 +109,12 @@ open port 27017 in the firewall only for your own IP, and use
 | Data | Location | Reset |
 |---|---|---|
 | Movies, scenes, shots | MongoDB database `shotboard`: collections `movies`, `scenes`, `shots` and `counters` | drop the database (MongoDB Compass or `mongosh shotboard --eval "db.dropDatabase()"`) |
-| Storyboard frames | `uploads/frames/shot-<id>.png\|jpg`, relative to the folder the app is started from (ignored by Git) | delete the folder |
+| Storyboard frames | the same database, in **GridFS**: `fs.files` (name `shot-<id>.png\|jpg`, size, upload date, type) and `fs.chunks` (the bytes, in pieces of 255 KB) | dropped together with the database |
 
-The database stores only the frame's **filename**, never the image bytes.
+Nothing is stored on the computer that runs the application, so it can be started on another computer with the same
+connection string and shows the same movies and images. The shot document keeps only the frame's **filename**,
+which is the name of the file in GridFS. (Frames uploaded before this change, in `uploads/frames/`, are not
+imported: upload them again.)
 
 To look at the data, connect **MongoDB Compass** (*New connection*, paste the same connection string as the
 application) or `mongosh "<connection string>"`, or open *Data Explorer* (*Browse Collections*) in Atlas, and open
@@ -137,14 +140,14 @@ The integration tests need a MongoDB server, chosen by `MongoTestSupport`:
   (PowerShell: `$env:SHOTBOARD_TEST_MONGO_URI="mongodb://localhost:27017"; ./mvnw test`).
 
 Every Spring test context gets its own empty database, `shotboard_test_<random>`, dropped when the tests end, so
-the tests never touch your real data. The `test` profile (`src/test/resources/application-test.properties`) also
-puts the frames in a temporary folder and turns off the demo movie. Every integration test class is annotated
+the tests never touch your real data (movies or frames). The `test` profile
+(`src/test/resources/application-test.properties`) turns off the demo movie. Every integration test class is annotated
 with `@ShotBoardIntegrationTest` (application on a random port + `test` profile + `MongoTestSupport`), so the
 test database is configured in one place.
 
 | Kind | Where | Tag | What it checks |
 |---|---|---|---|
-| Integration | `src/test/java/com/shotboard/**/*IntegrationTests.java` | `integration` | each endpoint over HTTP, with the real application and database; `MongoAdaptersIntegrationTests` checks the documents in MongoDB (numeric ids, links, cascade delete, unique indexes) |
+| Integration | `src/test/java/com/shotboard/**/*IntegrationTests.java` | `integration` | each endpoint over HTTP, with the real application and database; `MongoAdaptersIntegrationTests` checks the documents in MongoDB (numeric ids, links, cascade delete, unique indexes), `FrameStorageIntegrationTests` the images in GridFS (metadata, chunks, replace, delete) |
 | Non-regression | `src/test/java/com/shotboard/regression/` | `regression` | the REST API behaves exactly as before a refactoring (see below) |
 | Unit | `commands/`, `persistence/mongo/`, `storage/`, `strategy/`, `visitor/` | | single classes, without Spring |
 | Remote database | `src/test/java/com/shotboard/remote/` | `remote` | the application on the real remote MongoDB (Atlas, a VM); not part of `./mvnw test` |
@@ -154,7 +157,7 @@ test database is configured in one place.
 `RemoteMongoConnectionTests` starts the application with the real connection string (`MONGODB_URI` or
 `shotboard-secrets.properties`) but on the database `shotboard_test`, so the real data in `shotboard` is never
 touched; the database is dropped at the end. It checks that the configured server is the one used and answers a
-`ping`, that `/actuator/health` sees it, and creates, reads, updates and deletes a movie with a scene and a shot
+`ping`, that `/actuator/health` sees it, and creates, reads, updates and deletes a movie with a scene, a shot and its storyboard frame
 through the REST API, looking at the documents in the remote collections. It needs the network and the password,
 so it is excluded from `./mvnw test` (tag `remote`) and runs only with `./mvnw test -Premote`; without a
 connection string it is skipped.
@@ -271,7 +274,7 @@ Proj/
     │   ├── controllers/   REST controllers, SSE endpoint, exceptions and ApiExceptionHandler
     │   ├── visitor/       StoryVisitor, TreeBuilderVisitor, SummaryVisitor
     │   ├── strategy/      ShotGroupingStrategy and the location / camera angle / time of day groupings
-    │   ├── storage/       FrameStorage, FrameImage, RealFrameImage, FrameImageProxy
+    │   ├── storage/       FrameStorage (MongoDB GridFS), FrameImage, RealFrameImage, FrameImageProxy
     │   ├── observer/      Subject, Observer, StoryboardChangeSubject, SseObserver, StoryboardChange
     │   └── dto/           TreeNode, MovieSummary, SceneSummary, GroupSummary
     ├── main/resources/
@@ -290,7 +293,7 @@ Proj/
 | **Composite** | `models/` | `StoryElement` (component), `Movie` and `Scene` (composites), `Shot` (leaf) |
 | **Visitor** | `visitor/` | `StoryVisitor` (visitor), `TreeBuilderVisitor` and `SummaryVisitor` (concrete visitors), `Movie` / `Scene` / `Shot` (elements, `accept`) |
 | **Strategy** | `strategy/` | `ShotGroupingStrategy` (strategy), `GroupByLocationStrategy`, `GroupByCameraAngleStrategy`, `GroupByTimeOfDayStrategy` (concrete strategies), `SummaryVisitor` (context). A new grouping is one new `@Component` class |
-| **Proxy** | `storage/` | `FrameImage` (subject), `RealFrameImage` (real subject, reads the bytes), `FrameImageProxy` (virtual proxy: answers the metadata from the file system and loads the bytes only when needed, so a `304 Not Modified` never reads the file) |
+| **Proxy** | `storage/` | `FrameImage` (subject), `RealFrameImage` (real subject, reads the bytes), `FrameImageProxy` (virtual proxy: answers the metadata from `fs.files` and downloads the bytes from `fs.chunks` only when needed, so a `304 Not Modified` never downloads the image from the remote database) |
 | **Adapter** | `persistence/` | `CrudRepository` / `ChildCrudRepository` (targets), `MoviesRepositoryAdapter`, `ScenesRepositoryAdapter`, `ShotsRepositoryAdapter` (adapters), the Spring Data MongoDB repositories `MongoMoviesRepository`, `MongoScenesRepository`, `MongoShotsRepository` (adaptees). Moving from JPA + H2 to MongoDB replaced only the adaptees and the adapters: the commands, controllers, visitors and UI did not change |
 | **Command** | `commands/` | `Command<T>` (command), `CreateMovieCommand`, `UploadFrameCommand`, ... (concrete commands), `CommandContext` (receiver side), REST controllers (client / invoker) |
 | **Observer** | `observer/` | `Subject` / `Observer`, `StoryboardChangeSubject` (concrete subject), `SseObserver` (concrete observer, one per browser), `GET /api/events` |
@@ -316,3 +319,4 @@ Each feature was developed on its own branch and merged into `main` through a pu
 | #18 | `proj-regression-tests` | non-regression tests: golden master of the REST API, before moving the database |
 | #19 | `proj-mongodb` | persistence on MongoDB: document repositories behind the same adapters |
 | #20 | `proj-remote-db` | remote database: MongoDB Atlas connection, health check and remote test |
+| #21 | `proj-gridfs-frames` | storyboard frames stored in MongoDB GridFS instead of the local disk |

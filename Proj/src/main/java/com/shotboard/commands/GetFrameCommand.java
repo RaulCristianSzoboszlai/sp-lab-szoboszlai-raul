@@ -7,7 +7,7 @@ import com.shotboard.storage.FrameImageProxy;
 
 /**
  * Command pattern - ConcreteCommand participant: returns the storyboard frame of a shot.
- * The result is a lazy {@link FrameImageProxy} (Proxy pattern): the bytes are read from disk
+ * The result is a lazy {@link FrameImageProxy} (Proxy pattern): the bytes are read from GridFS
  * only if the caller asks for the content.
  */
 public class GetFrameCommand implements Command<FrameImage> {
@@ -28,7 +28,7 @@ public class GetFrameCommand implements Command<FrameImage> {
         }
         FrameImageProxy frame = context.getFrameStorage().load(shot.getFrameImage());
         if (!frame.exists()) {
-            throw new NotFoundException("The storyboard frame of shot " + shotId + " is missing on disk");
+            throw new NotFoundException("The storyboard frame of shot " + shotId + " is missing from the storage");
         }
         return frame;
     }

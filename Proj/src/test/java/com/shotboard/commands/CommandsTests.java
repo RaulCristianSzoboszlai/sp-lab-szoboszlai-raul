@@ -14,10 +14,10 @@ import com.shotboard.strategy.GroupByCameraAngleStrategy;
 import com.shotboard.strategy.GroupByLocationStrategy;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.gridfs.GridFsCriteria;
+import org.springframework.data.mongodb.gridfs.GridFsOperations;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -29,6 +29,8 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 /**
  * Unit tests of the commands (Command pattern) against in-memory fake repositories:
@@ -95,9 +97,7 @@ class CommandsTests {
         }
     }
 
-    @TempDir
-    Path uploadDir;
-
+    private GridFsOperations gridFs;
     private FakeRepository<Movie> movies;
     private FakeRepository<Scene> scenes;
     private FakeRepository<Shot> shots;
@@ -105,10 +105,11 @@ class CommandsTests {
 
     @BeforeEach
     void setUp() {
+        gridFs = mock(GridFsOperations.class);
         movies = new FakeRepository<>(Movie::getId, Movie::setId, movie -> null, movie -> 0);
         scenes = new FakeRepository<>(Scene::getId, Scene::setId, Scene::getMovieId, Scene::getNumber);
         shots = new FakeRepository<>(Shot::getId, Shot::setId, Shot::getSceneId, Shot::getNumber);
-        context = new CommandContext(movies, scenes, shots, new FrameStorage(uploadDir.toString()),
+        context = new CommandContext(movies, scenes, shots, new FrameStorage(gridFs),
                 List.of(new GroupByLocationStrategy(), new GroupByCameraAngleStrategy()));
     }
 
@@ -193,18 +194,17 @@ class CommandsTests {
     }
 
     @Test
-    void deletingAShotAlsoDeletesItsFrameFile() throws Exception {
+    void deletingAShotAlsoDeletesItsFrameFile() {
         Scene scene = createScene(createMovie("The Last Train"), null, "Train station");
         Shot shot = createShot(scene, "Close-up on character's face", CameraAngle.CLOSE_UP, 4, "Gara de Nord");
-        Path frame = uploadDir.resolve("shot-" + shot.getId() + ".png");
-        Files.write(frame, new byte[]{1, 2, 3});
-        shot.setFrameImage(frame.getFileName().toString());
+        String frame = "shot-" + shot.getId() + ".png";
+        shot.setFrameImage(frame);
 
         new DeleteShotCommand(context, shot.getId()).execute();
 
         assertFalse(shots.existsById(shot.getId()));
         assertTrue(scene.getShots().isEmpty());
-        assertFalse(Files.exists(frame));
+        verify(gridFs).delete(Query.query(GridFsCriteria.whereFilename().is(frame)));
     }
 
     @Test

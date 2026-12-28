@@ -86,7 +86,7 @@ public class ShotsController {
     /**
      * Serves the storyboard frame ({@code <img src="/api/shots/12/frame">}).
      * If the browser's cached copy is still current (If-Modified-Since), answers 304 and the
-     * {@link com.shotboard.storage.FrameImageProxy} never loads the bytes from disk.
+     * {@link com.shotboard.storage.FrameImageProxy} never downloads the bytes from the database.
      */
     @GetMapping("/shots/{id}/frame")
     public ResponseEntity<byte[]> getFrame(@PathVariable Long id, WebRequest request) {
