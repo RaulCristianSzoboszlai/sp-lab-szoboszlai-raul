@@ -1,0 +1,31 @@
+# MongoDB for ShotBoard, on this computer or on any other machine (a VM in the cloud, a server).
+#
+#   MONGO_PASSWORD=<a strong password> docker compose up -d
+#
+# then start the application with
+#
+#   MONGODB_URI=mongodb://shotboard:<password>@<host>:27017/shotboard?authSource=admin
+#
+# The data lives in the "shotboard-data" volume, so it survives "docker compose down" and restarts
+# ("docker compose down -v" deletes it). MONGO_PORT changes the published port, e.g. when a MongoDB
+# is already installed on this computer on 27017.
+services:
+  mongodb:
+    image: mongo:8
+    container_name: shotboard-mongodb
+    restart: unless-stopped
+    ports:
+      - "${MONGO_PORT:-27017}:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-shotboard}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?set MONGO_PASSWORD to the password of the database user}
+    volumes:
+      - shotboard-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  shotboard-data:

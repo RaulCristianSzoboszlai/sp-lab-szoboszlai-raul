@@ -13,12 +13,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
  * The demo movie is created on startup when {@code shotboard.seed-demo=true}, and only once.
- * Uses its own in-memory database, so the other test classes keep starting from an empty one.
+ * The extra property gives this class its own application context, hence its own MongoDB database
+ * (see {@link MongoTestSupport}), so the other test classes keep starting from an empty one.
  */
-@ShotBoardIntegrationTest(properties = {
-        "shotboard.seed-demo=true",
-        "spring.datasource.url=jdbc:h2:mem:shotboardseedtest;DB_CLOSE_DELAY=-1"
-})
+@ShotBoardIntegrationTest(properties = "shotboard.seed-demo=true")
 class DemoDataSeederIntegrationTests {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();

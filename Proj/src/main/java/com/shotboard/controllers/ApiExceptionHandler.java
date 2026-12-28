@@ -1,5 +1,6 @@
 package com.shotboard.controllers;
 
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -25,6 +26,15 @@ public class ApiExceptionHandler {
     @ExceptionHandler(BadRequestException.class)
     public ResponseEntity<Map<String, String>> handleBadRequest(BadRequestException ex) {
         return error(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    /**
+     * Two requests created a scene or shot with the same number at the same moment: both passed the check of the
+     * command, and the unique index of MongoDB ({movieId, number} / {sceneId, number}) rejected the second one.
+     */
+    @ExceptionHandler(DuplicateKeyException.class)
+    public ResponseEntity<Map<String, String>> handleDuplicateKey(DuplicateKeyException ex) {
+        return error(HttpStatus.CONFLICT, "This number was just taken by another change; reload and try again");
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
