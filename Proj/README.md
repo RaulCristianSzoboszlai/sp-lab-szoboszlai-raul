@@ -32,33 +32,77 @@ labs (see [Design patterns](#design-patterns)). The original idea is in [`PROJEC
 
 `Proj/` is a standalone Maven project. You need JDK 21 (the wrapper downloads Maven) and a MongoDB server.
 
-The connection string is read from the `MONGODB_URI` environment variable. Without it the application uses a
-MongoDB on this computer, `mongodb://localhost:27017/shotboard`. Pick one:
+The connection string is read, in this order, from:
+
+1. the `MONGODB_URI` environment variable;
+2. the line `MONGODB_URI=...` in `Proj/shotboard-secrets.properties` (copy
+   [`shotboard-secrets.properties.example`](shotboard-secrets.properties.example); the real file is ignored by Git
+   because it contains the password, and it is read from the folder the application is started from, so start it
+   from `Proj/`);
+3. otherwise a MongoDB on this computer, `mongodb://localhost:27017/shotboard`.
+
+Pick one:
 
 | MongoDB | How | `MONGODB_URI` |
 |---|---|---|
 | installed on this computer | [MongoDB Community Server](https://www.mongodb.com/try/download/community), running as a service | not needed |
 | in Docker, here or on another machine (VM, server) | `MONGO_PASSWORD=<password> docker compose up -d` (see `docker-compose.yml`) | `mongodb://shotboard:<password>@<host>:27017/shotboard?authSource=admin` |
-| in the cloud | a MongoDB Atlas cluster | `mongodb+srv://<user>:<password>@<cluster>.mongodb.net/shotboard` |
+| in the cloud | a MongoDB Atlas cluster (see [below](#database-on-another-machine-mongodb-atlas)) | `mongodb+srv://<user>:<password>@<cluster>.mongodb.net/shotboard` |
 
 ```bash
 cd Proj
 ./mvnw spring-boot:run          # Windows: mvnw.cmd spring-boot:run
 
-# against another machine
+# against another machine: put the connection string in shotboard-secrets.properties, or
 MONGODB_URI="mongodb+srv://..." ./mvnw spring-boot:run        # PowerShell: $env:MONGODB_URI="mongodb+srv://..."
 ```
 
 Never commit a connection string that contains a password.
 
+On startup the log says which database is used, with the password masked:
+
+```
+Connecting to MongoDB at cluster0.xxxxx.mongodb.net (remote, MongoDB Atlas): mongodb+srv://shotboard-app:****@cluster0.xxxxx.mongodb.net/shotboard?...
+Connected to MongoDB at cluster0.xxxxx.mongodb.net (remote, MongoDB Atlas), database shotboard, ping 38 ms
+```
+
 | URL | What |
 |---|---|
 | <http://localhost:8080> | the web interface |
 | <http://localhost:8080/api/movies> | the REST API |
+| <http://localhost:8080/actuator/health> | `UP` when the application runs and MongoDB answers; the `mongo` component is shown on its own (the only Actuator endpoint exposed) |
 
 On the first start the database is empty, so the example movie **"The Last Train"** is created
 (3 scenes, 8 shots, 55 s). To turn this off, set `shotboard.seed-demo=false` in `application.properties`
 or pass `--shotboard.seed-demo=false`. The demo is never created again once the database has a movie.
+
+### Database on another machine (MongoDB Atlas)
+
+The application and the database run on different machines: the application on this computer, the database in
+the cloud, on a free MongoDB Atlas cluster.
+
+1. Create an account on <https://www.mongodb.com/cloud/atlas/register> and a **free M0 cluster** (e.g. AWS,
+   Frankfurt `eu-central-1`).
+2. **Database Access** → *Add New Database User*: user `shotboard-app`, a password, role *Read and write to any
+   database* (or only the databases `shotboard` and `shotboard_test`).
+3. **Network Access** → *Add IP Address*: *Add current IP address* (`0.0.0.0/0`, anyone, only for a demo).
+4. **Connect** → *Drivers*: copy the connection string, put the password in it and the database name `shotboard`
+   after the host:
+   `mongodb+srv://shotboard-app:<password>@cluster0.xxxxx.mongodb.net/shotboard?retryWrites=true&w=majority`.
+5. Put it in `Proj/shotboard-secrets.properties` as `MONGODB_URI=...` (or in the `MONGODB_URI` environment variable)
+   and start the application. The log must say `remote, MongoDB Atlas` and <http://localhost:8080/actuator/health>
+   must show `"mongo":{"status":"UP"}`.
+
+A VM or a server instead of Atlas: run `docker-compose.yml` there (`MONGO_PASSWORD=<password> docker compose up -d`),
+open port 27017 in the firewall only for your own IP, and use
+`mongodb://shotboard:<password>@<vm-ip>:27017/shotboard?authSource=admin`.
+
+| Problem | Cause |
+|---|---|
+| `MongoTimeoutException` after 30 s on startup | this computer's IP is not in *Network Access* (or the network blocks port 27017) |
+| `Authentication failed` | wrong user or password |
+| `The connection string is invalid` | a special character in the password (`@ : / ? # [ ] %`) must be URL-encoded: `@` → `%40`, `#` → `%23` |
+| `Failed looking up SRV record` | the DNS server of the network does not answer SRV queries (`mongodb+srv://`): use another DNS server, e.g. 8.8.8.8 |
 
 ### Where the data is stored
 
@@ -69,8 +113,9 @@ or pass `--shotboard.seed-demo=false`. The demo is never created again once the 
 
 The database stores only the frame's **filename**, never the image bytes.
 
-To look at the data, connect **MongoDB Compass** (or `mongosh`) with the same connection string as the
-application and open the `shotboard` database. Each scene and shot is its own document that points to its parent
+To look at the data, connect **MongoDB Compass** (*New connection*, paste the same connection string as the
+application) or `mongosh "<connection string>"`, or open *Data Explorer* (*Browse Collections*) in Atlas, and open
+the `shotboard` database. Each scene and shot is its own document that points to its parent
 (`movieId`, `sceneId`); the unique indexes `{movieId, number}` and `{sceneId, number}` keep the numbers unique.
 The ids stay numbers (1, 2, 3...) thanks to the `counters` collection, so the URLs and the JSON are the same as
 with the original H2 database.
@@ -81,6 +126,7 @@ with the original H2 database.
 cd Proj
 ./mvnw test                          # all the tests
 ./mvnw test -Dgroups=regression      # only the non-regression tests
+./mvnw test -Premote                 # only the test against the remote database (see below)
 ```
 
 The integration tests need a MongoDB server, chosen by `MongoTestSupport`:
@@ -100,7 +146,18 @@ test database is configured in one place.
 |---|---|---|---|
 | Integration | `src/test/java/com/shotboard/**/*IntegrationTests.java` | `integration` | each endpoint over HTTP, with the real application and database; `MongoAdaptersIntegrationTests` checks the documents in MongoDB (numeric ids, links, cascade delete, unique indexes) |
 | Non-regression | `src/test/java/com/shotboard/regression/` | `regression` | the REST API behaves exactly as before a refactoring (see below) |
-| Unit | `commands/`, `storage/`, `strategy/`, `visitor/` | | single classes, without Spring |
+| Unit | `commands/`, `persistence/mongo/`, `storage/`, `strategy/`, `visitor/` | | single classes, without Spring |
+| Remote database | `src/test/java/com/shotboard/remote/` | `remote` | the application on the real remote MongoDB (Atlas, a VM); not part of `./mvnw test` |
+
+#### Test against the remote database
+
+`RemoteMongoConnectionTests` starts the application with the real connection string (`MONGODB_URI` or
+`shotboard-secrets.properties`) but on the database `shotboard_test`, so the real data in `shotboard` is never
+touched; the database is dropped at the end. It checks that the configured server is the one used and answers a
+`ping`, that `/actuator/health` sees it, and creates, reads, updates and deletes a movie with a scene and a shot
+through the REST API, looking at the documents in the remote collections. It needs the network and the password,
+so it is excluded from `./mvnw test` (tag `remote`) and runs only with `./mvnw test -Premote`; without a
+connection string it is skipped.
 
 #### Non-regression tests
 
@@ -199,6 +256,7 @@ curl localhost:8080/api/movies/1/summary
 Proj/
 ├── pom.xml, mvnw, mvnw.cmd, .mvn/      standalone Maven project
 ├── docker-compose.yml                  MongoDB 8 in Docker, for this computer or a VM
+├── shotboard-secrets.properties.example  template of shotboard-secrets.properties (MONGODB_URI, never committed)
 ├── PROJECT_IDEA.md                     the original project idea
 └── src/
     ├── main/java/com/shotboard/
@@ -207,7 +265,8 @@ Proj/
     │   ├── models/        Movie, Scene, Shot (plain objects, Composite), StoryElement, CameraAngle, TimeOfDay
     │   ├── persistence/   CrudRepository / ChildCrudRepository (Adapter targets) and the three adapters
     │   │   └── mongo/     Movie/Scene/ShotDocument, Spring Data MongoDB repositories, SequenceGenerator (numeric ids),
-    │   │                  DocumentMapper (model <-> document), StoryboardAssembler (rebuilds the Movie -> Scene -> Shot tree)
+    │   │                  DocumentMapper (model <-> document), StoryboardAssembler (rebuilds the Movie -> Scene -> Shot tree),
+    │   │                  MongoConnectionInfo (logs which MongoDB is used, password masked)
     │   ├── commands/      Command, CommandContext and one command per operation
     │   ├── controllers/   REST controllers, SSE endpoint, exceptions and ApiExceptionHandler
     │   ├── visitor/       StoryVisitor, TreeBuilderVisitor, SummaryVisitor
@@ -219,6 +278,7 @@ Proj/
     │   ├── application.properties
     │   └── static/        index.html, css/style.css, js/api.js, js/app.js
     ├── test/java/         integration tests (HTTP on a random port), regression/ (non-regression tests), unit tests,
+    │                      remote/ (test against the remote database),
     │                      MongoTestSupport (throwaway MongoDB database for every test context)
     └── test/resources/    application-test.properties, regression/golden/ (recorded API responses)
 ```
@@ -255,3 +315,4 @@ Each feature was developed on its own branch and merged into `main` through a pu
 | #17 | `proj-final` | demo data, more tests, README and polish |
 | #18 | `proj-regression-tests` | non-regression tests: golden master of the REST API, before moving the database |
 | #19 | `proj-mongodb` | persistence on MongoDB: document repositories behind the same adapters |
+| #20 | `proj-remote-db` | remote database: MongoDB Atlas connection, health check and remote test |
