@@ -1,25 +1,34 @@
 package com.shotboard;
 
+import com.shotboard.persistence.mongo.SceneDocument;
+import com.shotboard.persistence.mongo.ShotDocument;
+import org.bson.Document;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.index.IndexInfo;
 
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * The application starts, serves the web interface and exposes the H2 console.
+ * The application starts, serves the web interface and is connected to MongoDB.
  */
-@ShotBoardIntegrationTest // in-memory database, see application-test.properties
+@ShotBoardIntegrationTest // throwaway MongoDB database, see MongoTestSupport
 class ShotBoardApplicationTests {
 
     @Autowired
     private Environment environment;
+
+    @Autowired
+    private MongoTemplate mongo;
 
     private final HttpClient client = HttpClient.newHttpClient();
 
@@ -41,7 +50,24 @@ class ShotBoardApplicationTests {
     }
 
     @Test
-    void h2ConsoleIsAvailable() throws Exception {
-        assertEquals(200, get("/h2-console/").statusCode());
+    void theApplicationTalksToItsOwnMongoDatabase() {
+        Document pong = mongo.executeCommand(new Document("ping", 1));
+        assertEquals(1, ((Number) pong.get("ok")).intValue());
+        String database = mongo.getDb().getName();
+        assertTrue(database.startsWith(MongoTestSupport.DATABASE_PREFIX), database);
+    }
+
+    @Test
+    void theNumbersAreProtectedByUniqueIndexes() {
+        assertUniqueIndex(SceneDocument.class, "movieId");
+        assertUniqueIndex(ShotDocument.class, "sceneId");
+    }
+
+    private void assertUniqueIndex(Class<?> document, String parentField) {
+        List<IndexInfo> indexes = mongo.indexOps(document).getIndexInfo();
+        assertTrue(indexes.stream().anyMatch(index -> index.isUnique()
+                        && index.getIndexFields().stream().map(field -> field.getKey()).toList()
+                        .equals(List.of(parentField, "number"))),
+                () -> document.getSimpleName() + " indexes: " + indexes);
     }
 }

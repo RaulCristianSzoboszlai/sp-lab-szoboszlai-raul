@@ -23,25 +23,38 @@ labs (see [Design patterns](#design-patterns)). The original idea is in [`PROJEC
 | Part | Technology |
 |---|---|
 | Backend | Java 21, Spring Boot 4.1 (REST API) |
-| Persistence | Spring Data JPA + H2 file database |
+| Persistence | MongoDB 8 through Spring Data MongoDB (local, in Docker, or on another machine such as MongoDB Atlas) |
 | Frontend | HTML + CSS + vanilla JavaScript (ES modules, `fetch`, `EventSource`); no frameworks, no CDNs, works offline |
 | Build | Maven (wrapper included) |
-| Tests | JUnit 5, Spring Boot Test (in-memory H2) |
+| Tests | JUnit 5, Spring Boot Test, Testcontainers (a throwaway MongoDB in Docker) |
 
 ## Running
 
-`Proj/` is a standalone Maven project. You only need JDK 21; the wrapper downloads Maven.
+`Proj/` is a standalone Maven project. You need JDK 21 (the wrapper downloads Maven) and a MongoDB server.
+
+The connection string is read from the `MONGODB_URI` environment variable. Without it the application uses a
+MongoDB on this computer, `mongodb://localhost:27017/shotboard`. Pick one:
+
+| MongoDB | How | `MONGODB_URI` |
+|---|---|---|
+| installed on this computer | [MongoDB Community Server](https://www.mongodb.com/try/download/community), running as a service | not needed |
+| in Docker, here or on another machine (VM, server) | `MONGO_PASSWORD=<password> docker compose up -d` (see `docker-compose.yml`) | `mongodb://shotboard:<password>@<host>:27017/shotboard?authSource=admin` |
+| in the cloud | a MongoDB Atlas cluster | `mongodb+srv://<user>:<password>@<cluster>.mongodb.net/shotboard` |
 
 ```bash
 cd Proj
 ./mvnw spring-boot:run          # Windows: mvnw.cmd spring-boot:run
+
+# against another machine
+MONGODB_URI="mongodb+srv://..." ./mvnw spring-boot:run        # PowerShell: $env:MONGODB_URI="mongodb+srv://..."
 ```
+
+Never commit a connection string that contains a password.
 
 | URL | What |
 |---|---|
 | <http://localhost:8080> | the web interface |
 | <http://localhost:8080/api/movies> | the REST API |
-| <http://localhost:8080/h2-console> | the H2 console. JDBC URL `jdbc:h2:file:~/h2db/shotboarddb`, user `sa`, empty password |
 
 On the first start the database is empty, so the example movie **"The Last Train"** is created
 (3 scenes, 8 shots, 55 s). To turn this off, set `shotboard.seed-demo=false` in `application.properties`
@@ -51,10 +64,16 @@ or pass `--shotboard.seed-demo=false`. The demo is never created again once the 
 
 | Data | Location | Reset |
 |---|---|---|
-| Movies, scenes, shots | `~/h2db/shotboarddb.mv.db` (H2 file database in your home folder) | stop the app and delete the file |
+| Movies, scenes, shots | MongoDB database `shotboard`: collections `movies`, `scenes`, `shots` and `counters` | drop the database (MongoDB Compass or `mongosh shotboard --eval "db.dropDatabase()"`) |
 | Storyboard frames | `uploads/frames/shot-<id>.png\|jpg`, relative to the folder the app is started from (ignored by Git) | delete the folder |
 
 The database stores only the frame's **filename**, never the image bytes.
+
+To look at the data, connect **MongoDB Compass** (or `mongosh`) with the same connection string as the
+application and open the `shotboard` database. Each scene and shot is its own document that points to its parent
+(`movieId`, `sceneId`); the unique indexes `{movieId, number}` and `{sceneId, number}` keep the numbers unique.
+The ids stay numbers (1, 2, 3...) thanks to the `counters` collection, so the URLs and the JSON are the same as
+with the original H2 database.
 
 ### Tests
 
@@ -64,21 +83,31 @@ cd Proj
 ./mvnw test -Dgroups=regression      # only the non-regression tests
 ```
 
-The tests use the `test` profile (`src/test/resources/application-test.properties`): an in-memory H2 database,
-frames in a temporary folder and no demo movie, so they never touch your real data. Every integration test class
-is annotated with `@ShotBoardIntegrationTest` (application on a random port + `test` profile), so the test
-database is configured in one place.
+The integration tests need a MongoDB server, chosen by `MongoTestSupport`:
+
+* by default **Testcontainers** starts a `mongo:8` container (Docker must be running) and removes it at the end;
+* without Docker, point the tests to a MongoDB of your own:
+  `SHOTBOARD_TEST_MONGO_URI=mongodb://localhost:27017 ./mvnw test`
+  (PowerShell: `$env:SHOTBOARD_TEST_MONGO_URI="mongodb://localhost:27017"; ./mvnw test`).
+
+Every Spring test context gets its own empty database, `shotboard_test_<random>`, dropped when the tests end, so
+the tests never touch your real data. The `test` profile (`src/test/resources/application-test.properties`) also
+puts the frames in a temporary folder and turns off the demo movie. Every integration test class is annotated
+with `@ShotBoardIntegrationTest` (application on a random port + `test` profile + `MongoTestSupport`), so the
+test database is configured in one place.
 
 | Kind | Where | Tag | What it checks |
 |---|---|---|---|
-| Integration | `src/test/java/com/shotboard/*IntegrationTests.java` | `integration` | each endpoint over HTTP, with the real application and database |
+| Integration | `src/test/java/com/shotboard/**/*IntegrationTests.java` | `integration` | each endpoint over HTTP, with the real application and database; `MongoAdaptersIntegrationTests` checks the documents in MongoDB (numeric ids, links, cascade delete, unique indexes) |
 | Non-regression | `src/test/java/com/shotboard/regression/` | `regression` | the REST API behaves exactly as before a refactoring (see below) |
 | Unit | `commands/`, `storage/`, `strategy/`, `visitor/` | | single classes, without Spring |
 
 #### Non-regression tests
 
 They protect the REST API contract while the persistence layer is replaced. They use **only HTTP**, never the
-repositories, the database or the disk, so they stay valid whatever database the application uses.
+repositories, the database or the disk, so they stay valid whatever database the application uses. They were
+recorded on H2 + JPA and pass **unchanged** on MongoDB: this is the proof that the move to MongoDB did not change
+the behaviour of the application.
 
 * `RegressionFixture` builds "The Last Train" through the API (3 scenes, 8 shots, 55 s, scenes and shots created
   out of order, edits, a PNG frame) plus an empty movie.
@@ -169,13 +198,16 @@ curl localhost:8080/api/movies/1/summary
 ```
 Proj/
 ├── pom.xml, mvnw, mvnw.cmd, .mvn/      standalone Maven project
+├── docker-compose.yml                  MongoDB 8 in Docker, for this computer or a VM
 ├── PROJECT_IDEA.md                     the original project idea
 └── src/
     ├── main/java/com/shotboard/
     │   ├── ShotBoardApplication.java   entry point + CORS configuration
     │   ├── DemoDataSeeder.java         creates "The Last Train" in an empty database
-    │   ├── models/        Movie, Scene, Shot (JPA entities, Composite), StoryElement, CameraAngle, TimeOfDay
-    │   ├── persistence/   CrudRepository / ChildCrudRepository (Adapter targets), Spring Data repositories and adapters
+    │   ├── models/        Movie, Scene, Shot (plain objects, Composite), StoryElement, CameraAngle, TimeOfDay
+    │   ├── persistence/   CrudRepository / ChildCrudRepository (Adapter targets) and the three adapters
+    │   │   └── mongo/     Movie/Scene/ShotDocument, Spring Data MongoDB repositories, SequenceGenerator (numeric ids),
+    │   │                  DocumentMapper (model <-> document), StoryboardAssembler (rebuilds the Movie -> Scene -> Shot tree)
     │   ├── commands/      Command, CommandContext and one command per operation
     │   ├── controllers/   REST controllers, SSE endpoint, exceptions and ApiExceptionHandler
     │   ├── visitor/       StoryVisitor, TreeBuilderVisitor, SummaryVisitor
@@ -186,7 +218,8 @@ Proj/
     ├── main/resources/
     │   ├── application.properties
     │   └── static/        index.html, css/style.css, js/api.js, js/app.js
-    ├── test/java/         integration tests (HTTP on a random port), regression/ (non-regression tests), unit tests
+    ├── test/java/         integration tests (HTTP on a random port), regression/ (non-regression tests), unit tests,
+    │                      MongoTestSupport (throwaway MongoDB database for every test context)
     └── test/resources/    application-test.properties, regression/golden/ (recorded API responses)
 ```
 
@@ -198,7 +231,7 @@ Proj/
 | **Visitor** | `visitor/` | `StoryVisitor` (visitor), `TreeBuilderVisitor` and `SummaryVisitor` (concrete visitors), `Movie` / `Scene` / `Shot` (elements, `accept`) |
 | **Strategy** | `strategy/` | `ShotGroupingStrategy` (strategy), `GroupByLocationStrategy`, `GroupByCameraAngleStrategy`, `GroupByTimeOfDayStrategy` (concrete strategies), `SummaryVisitor` (context). A new grouping is one new `@Component` class |
 | **Proxy** | `storage/` | `FrameImage` (subject), `RealFrameImage` (real subject, reads the bytes), `FrameImageProxy` (virtual proxy: answers the metadata from the file system and loads the bytes only when needed, so a `304 Not Modified` never reads the file) |
-| **Adapter** | `persistence/` | `CrudRepository` / `ChildCrudRepository` (targets), `MoviesRepositoryAdapter`, `ScenesRepositoryAdapter`, `ShotsRepositoryAdapter` (adapters), Spring Data JPA repositories (adaptees) |
+| **Adapter** | `persistence/` | `CrudRepository` / `ChildCrudRepository` (targets), `MoviesRepositoryAdapter`, `ScenesRepositoryAdapter`, `ShotsRepositoryAdapter` (adapters), the Spring Data MongoDB repositories `MongoMoviesRepository`, `MongoScenesRepository`, `MongoShotsRepository` (adaptees). Moving from JPA + H2 to MongoDB replaced only the adaptees and the adapters: the commands, controllers, visitors and UI did not change |
 | **Command** | `commands/` | `Command<T>` (command), `CreateMovieCommand`, `UploadFrameCommand`, ... (concrete commands), `CommandContext` (receiver side), REST controllers (client / invoker) |
 | **Observer** | `observer/` | `Subject` / `Observer`, `StoryboardChangeSubject` (concrete subject), `SseObserver` (concrete observer, one per browser), `GET /api/events` |
 | **Dependency Injection / Singleton** | everywhere | Spring singleton beans injected through constructors (repositories, `FrameStorage`, `CommandContext`, the list of strategies, the subject) |
@@ -221,3 +254,4 @@ Each feature was developed on its own branch and merged into `main` through a pu
 | #16 | `proj-ui` | web interface with live updates (Observer) |
 | #17 | `proj-final` | demo data, more tests, README and polish |
 | #18 | `proj-regression-tests` | non-regression tests: golden master of the REST API, before moving the database |
+| #19 | `proj-mongodb` | persistence on MongoDB: document repositories behind the same adapters |

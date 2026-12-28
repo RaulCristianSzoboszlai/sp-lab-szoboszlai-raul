@@ -3,7 +3,6 @@ package com.shotboard.models;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.shotboard.visitor.StoryVisitor;
-import jakarta.persistence.*;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,36 +12,26 @@ import java.util.List;
  * <p>
  * Composite pattern - Composite participant: its children are the {@link Shot}s.
  * Visitor pattern - ConcreteElement participant.
+ * <p>
+ * A plain object, independent of the database: the persistence adapters store it as a {@code SceneDocument}.
  */
-@Entity
-@Table(uniqueConstraints = @UniqueConstraint(columnNames = {"movie_id", "scene_number"}))
 public class Scene implements StoryElement {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     // position of the scene in the movie (Scene 1, Scene 2, ...); unique per movie
-    @Column(name = "scene_number", nullable = false)
     private Integer number;
 
-    @Column(nullable = false)
     private String title;
 
-    @Column(length = 2000)
     private String description;
 
-    @Enumerated(EnumType.STRING)
     private TimeOfDay timeOfDay;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "movie_id", nullable = false)
     @JsonIgnore // back-reference: the JSON exposes only movieId, avoiding Movie <-> Scene recursion
     private Movie movie;
 
-    // deleting a scene deletes its shots; a shot removed from the list is deleted (orphanRemoval)
-    @OneToMany(mappedBy = "scene", cascade = CascadeType.ALL, orphanRemoval = true)
-    @OrderBy("number ASC")
+    // ordered by number; deleting a scene deletes its shots too (ScenesRepositoryAdapter)
     @JsonIgnore // the full nested structure is served only by /api/movies/{id}/tree
     private List<Shot> shots = new ArrayList<>();
 

@@ -3,7 +3,6 @@ package com.shotboard.models;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.shotboard.visitor.StoryVisitor;
-import jakarta.persistence.*;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,27 +12,23 @@ import java.util.List;
  * <p>
  * Composite pattern - Composite participant (root): its children are the {@link Scene}s.
  * Visitor pattern - ConcreteElement participant.
+ * <p>
+ * A plain object, independent of the database: the persistence adapters store it as a {@code MovieDocument}
+ * and rebuild the Movie -> Scene -> Shot links when they load it.
  */
-@Entity
 public class Movie implements StoryElement {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
     private String title;
 
     private String genre;
 
-    @Column(length = 2000)
     private String description;
 
     private String director;
 
-    // deleting a movie deletes its scenes; a scene removed from the list is deleted (orphanRemoval)
-    @OneToMany(mappedBy = "movie", cascade = CascadeType.ALL, orphanRemoval = true)
-    @OrderBy("number ASC")
+    // ordered by number; deleting a movie deletes its scenes too (MoviesRepositoryAdapter)
     @JsonIgnore // the full nested structure is served only by /api/movies/{id}/tree
     private List<Scene> scenes = new ArrayList<>();
 

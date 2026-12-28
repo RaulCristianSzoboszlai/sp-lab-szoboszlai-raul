@@ -20,8 +20,8 @@ import org.springframework.stereotype.Component;
  * Nothing happens when the database already contains at least one movie, so restarting the
  * application never duplicates the demo and never touches the user's own data.
  * <p>
- * The whole tree is built in memory and saved with one call: the {@code cascade = ALL} of
- * Movie -> Scene -> Shot persists the scenes and shots together with the movie.
+ * The whole tree is built in memory and saved with one call: the movies adapter saves the new scenes and
+ * shots together with the movie (what the {@code cascade = ALL} of JPA used to do).
  */
 @Component
 @ConditionalOnBooleanProperty(name = "shotboard.seed-demo", matchIfMissing = true)
