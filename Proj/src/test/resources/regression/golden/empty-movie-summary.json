@@ -1,0 +1,23 @@
+{
+  "request" : "GET /api/movies/<movie:empty>/summary",
+  "status" : 200,
+  "contentType" : "application/json",
+  "body" : {
+    "movieId" : "<movie:empty>",
+    "title" : "Untitled",
+    "totalRuntimeSeconds" : 0,
+    "totalRuntimeFormatted" : "00:00:00",
+    "sceneCount" : 0,
+    "shotCount" : 0,
+    "averageShotDurationSeconds" : 0.0,
+    "scenes" : [ ],
+    "longestScene" : null,
+    "groupings" : {
+      "location" : [ ],
+      "cameraAngle" : [ ],
+      "timeOfDay" : [ ]
+    },
+    "shotsByLocation" : [ ],
+    "shotsByCameraAngle" : [ ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "request" : "GET /api/scenes/<scene:3>/shots",
+  "status" : 200,
+  "contentType" : "application/json",
+  "body" : [ {
+    "number" : 1,
+    "description" : "Train crossing a bridge over the valley",
+    "cameraAngle" : "AERIAL",
+    "durationSeconds" : 9,
+    "location" : "Prahova Valley",
+    "code" : "3.1",
+    "dialogue" : null,
+    "frameImage" : null,
+    "frameUrl" : null,
+    "hasFrame" : false,
+    "id" : "<shot:3.1>",
+    "sceneId" : "<scene:3>"
+  }, {
+    "number" : 2,
+    "description" : "Character steps off the train",
+    "cameraAngle" : "LOW_ANGLE",
+    "durationSeconds" : 6,
+    "location" : "Sinaia station",
+    "code" : "3.2",
+    "dialogue" : "So this is where it ends.",
+    "frameImage" : null,
+    "frameUrl" : null,
+    "hasFrame" : false,
+    "id" : "<shot:3.2>",
+    "sceneId" : "<scene:3>"
+  } ]
+}

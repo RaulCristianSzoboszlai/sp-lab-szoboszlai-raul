@@ -1,0 +1,13 @@
+{
+  "request" : "PUT /api/movies/<movie:last-train>",
+  "status" : 200,
+  "contentType" : "application/json",
+  "body" : {
+    "title" : "The Last Train",
+    "description" : "A man runs to catch the last night train out of Bucharest and has to decide what he leaves behind.",
+    "director" : "Ana Popescu",
+    "genre" : "Drama",
+    "id" : "<movie:last-train>",
+    "sceneCount" : 0
+  }
+}

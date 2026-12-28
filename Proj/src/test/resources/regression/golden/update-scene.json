@@ -1,0 +1,14 @@
+{
+  "request" : "PUT /api/scenes/<scene:3>",
+  "status" : 200,
+  "contentType" : "application/json",
+  "body" : {
+    "number" : 3,
+    "title" : "Arrival at dawn",
+    "description" : "The train reaches the mountains in the morning.",
+    "id" : "<scene:3>",
+    "movieId" : "<movie:last-train>",
+    "shotCount" : 0,
+    "timeOfDay" : "DAY"
+  }
+}

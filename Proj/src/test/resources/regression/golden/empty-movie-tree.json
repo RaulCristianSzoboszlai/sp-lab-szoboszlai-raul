@@ -1,0 +1,18 @@
+{
+  "request" : "GET /api/movies/<movie:empty>/tree",
+  "status" : 200,
+  "contentType" : "application/json",
+  "body" : {
+    "type" : "movie",
+    "id" : "<movie:empty>",
+    "label" : "Untitled",
+    "details" : {
+      "title" : "Untitled",
+      "genre" : null,
+      "director" : null,
+      "description" : null,
+      "sceneCount" : 0
+    },
+    "children" : [ ]
+  }
+}

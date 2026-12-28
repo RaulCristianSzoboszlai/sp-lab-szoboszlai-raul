@@ -2,9 +2,7 @@ package com.shotboard;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.env.Environment;
-import org.springframework.test.context.ActiveProfiles;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -17,8 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * The application starts, serves the web interface and exposes the H2 console.
  */
-@ActiveProfiles("test") // in-memory database, see application-test.properties
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ShotBoardIntegrationTest // in-memory database, see application-test.properties
 class ShotBoardApplicationTests {
 
     @Autowired

@@ -1,0 +1,30 @@
+{
+  "request" : "GET /api/movies/<movie:last-train>/scenes",
+  "status" : 200,
+  "contentType" : "application/json",
+  "body" : [ {
+    "number" : 1,
+    "title" : "Train station",
+    "description" : "The main character arrives on an empty platform just as the last train departs.",
+    "id" : "<scene:1>",
+    "movieId" : "<movie:last-train>",
+    "shotCount" : 3,
+    "timeOfDay" : "NIGHT"
+  }, {
+    "number" : 2,
+    "title" : "Inside the train",
+    "description" : "He jumped on the last wagon after all; a quiet ride through the city lights.",
+    "id" : "<scene:2>",
+    "movieId" : "<movie:last-train>",
+    "shotCount" : 3,
+    "timeOfDay" : "NIGHT"
+  }, {
+    "number" : 3,
+    "title" : "Arrival at dawn",
+    "description" : "The train reaches the mountains in the morning.",
+    "id" : "<scene:3>",
+    "movieId" : "<movie:last-train>",
+    "shotCount" : 2,
+    "timeOfDay" : "DAY"
+  } ]
+}

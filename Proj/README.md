@@ -60,11 +60,42 @@ The database stores only the frame's **filename**, never the image bytes.
 
 ```bash
 cd Proj
-./mvnw test
+./mvnw test                          # all the tests
+./mvnw test -Dgroups=regression      # only the non-regression tests
 ```
 
 The tests use the `test` profile (`src/test/resources/application-test.properties`): an in-memory H2 database,
-frames in a temporary folder and no demo movie, so they never touch your real data.
+frames in a temporary folder and no demo movie, so they never touch your real data. Every integration test class
+is annotated with `@ShotBoardIntegrationTest` (application on a random port + `test` profile), so the test
+database is configured in one place.
+
+| Kind | Where | Tag | What it checks |
+|---|---|---|---|
+| Integration | `src/test/java/com/shotboard/*IntegrationTests.java` | `integration` | each endpoint over HTTP, with the real application and database |
+| Non-regression | `src/test/java/com/shotboard/regression/` | `regression` | the REST API behaves exactly as before a refactoring (see below) |
+| Unit | `commands/`, `storage/`, `strategy/`, `visitor/` | | single classes, without Spring |
+
+#### Non-regression tests
+
+They protect the REST API contract while the persistence layer is replaced. They use **only HTTP**, never the
+repositories, the database or the disk, so they stay valid whatever database the application uses.
+
+* `RegressionFixture` builds "The Last Train" through the API (3 scenes, 8 shots, 55 s, scenes and shots created
+  out of order, edits, a PNG frame) plus an empty movie.
+* `GoldenMasterRegressionTests` compares every response (status, `Location`, `Content-Type`, body) with the
+  **golden files** in `src/test/resources/regression/golden/`, recorded on the original H2 version.
+  `JsonNormalizer` replaces the real ids with stable labels (`<movie:last-train>`, `<scene:2>`, `<shot:1.2>`),
+  also inside `frameUrl`, `frameImage` and `Location`. Property order does not matter, array order does.
+* `ApiContractRegressionTests` checks the status code and the exact error message of 51 invalid requests and
+  7 invalid uploads (and that they change nothing), the response headers, automatic numbering and renumbering,
+  cascade delete, and the frame upload / conditional GET (`304`) / PNG→JPG replacement / delete.
+
+When an API change is **intended**, record the golden files again and review the diff before committing:
+
+```bash
+./mvnw test -Dgroups=regression -Dregression.record=true
+git diff src/test/resources/regression/golden
+```
 
 ## Using the web interface
 
@@ -155,7 +186,8 @@ Proj/
     ├── main/resources/
     │   ├── application.properties
     │   └── static/        index.html, css/style.css, js/api.js, js/app.js
-    └── test/              integration tests (HTTP on a random port) and unit tests
+    ├── test/java/         integration tests (HTTP on a random port), regression/ (non-regression tests), unit tests
+    └── test/resources/    application-test.properties, regression/golden/ (recorded API responses)
 ```
 
 ## Design patterns
@@ -188,3 +220,4 @@ Each feature was developed on its own branch and merged into `main` through a pu
 | #15 | `proj-summary` | summary endpoint (Visitor + Strategy) |
 | #16 | `proj-ui` | web interface with live updates (Observer) |
 | #17 | `proj-final` | demo data, more tests, README and polish |
+| #18 | `proj-regression-tests` | non-regression tests: golden master of the REST API, before moving the database |

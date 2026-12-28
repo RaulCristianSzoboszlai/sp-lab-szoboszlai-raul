@@ -1,0 +1,20 @@
+{
+  "request" : "POST /api/scenes/<scene:1>/shots",
+  "status" : 201,
+  "location" : "/api/shots/<shot:1.3>",
+  "contentType" : "application/json",
+  "body" : {
+    "number" : 3,
+    "description" : "Train leaving, seen from behind",
+    "cameraAngle" : "WIDE",
+    "durationSeconds" : 6,
+    "location" : "Gara de Nord",
+    "code" : "1.3",
+    "dialogue" : null,
+    "frameImage" : null,
+    "frameUrl" : null,
+    "hasFrame" : false,
+    "id" : "<shot:1.3>",
+    "sceneId" : "<scene:1>"
+  }
+}

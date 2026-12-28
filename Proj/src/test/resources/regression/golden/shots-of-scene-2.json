@@ -1,0 +1,45 @@
+{
+  "request" : "GET /api/scenes/<scene:2>/shots",
+  "status" : 200,
+  "contentType" : "application/json",
+  "body" : [ {
+    "number" : 1,
+    "description" : "Passenger looking out of the window",
+    "cameraAngle" : "MEDIUM",
+    "durationSeconds" : 10,
+    "location" : "Train wagon",
+    "code" : "2.1",
+    "dialogue" : null,
+    "frameImage" : null,
+    "frameUrl" : null,
+    "hasFrame" : false,
+    "id" : "<shot:2.1>",
+    "sceneId" : "<scene:2>"
+  }, {
+    "number" : 2,
+    "description" : "Ticket inspector asks for the ticket",
+    "cameraAngle" : "OVER_THE_SHOULDER",
+    "durationSeconds" : 7,
+    "location" : "Train wagon",
+    "code" : "2.2",
+    "dialogue" : "Ticket, please.",
+    "frameImage" : null,
+    "frameUrl" : null,
+    "hasFrame" : false,
+    "id" : "<shot:2.2>",
+    "sceneId" : "<scene:2>"
+  }, {
+    "number" : 3,
+    "description" : "City lights passing by the window",
+    "cameraAngle" : "POINT_OF_VIEW",
+    "durationSeconds" : 5,
+    "location" : "Train wagon",
+    "code" : "2.3",
+    "dialogue" : null,
+    "frameImage" : null,
+    "frameUrl" : null,
+    "hasFrame" : false,
+    "id" : "<shot:2.3>",
+    "sceneId" : "<scene:2>"
+  } ]
+}

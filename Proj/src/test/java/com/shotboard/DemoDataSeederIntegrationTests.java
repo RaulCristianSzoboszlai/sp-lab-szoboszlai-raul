@@ -3,9 +3,7 @@ package com.shotboard;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.env.Environment;
-import org.springframework.test.context.ActiveProfiles;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -17,8 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * The demo movie is created on startup when {@code shotboard.seed-demo=true}, and only once.
  * Uses its own in-memory database, so the other test classes keep starting from an empty one.
  */
-@ActiveProfiles("test")
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
+@ShotBoardIntegrationTest(properties = {
         "shotboard.seed-demo=true",
         "spring.datasource.url=jdbc:h2:mem:shotboardseedtest;DB_CLOSE_DELAY=-1"
 })

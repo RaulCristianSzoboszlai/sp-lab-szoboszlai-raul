@@ -3,9 +3,7 @@ package com.shotboard;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.env.Environment;
-import org.springframework.test.context.ActiveProfiles;
 
 import java.net.http.HttpResponse;
 
@@ -14,8 +12,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Integration tests of {@code /api/movies}: CRUD, validation (400) and unknown ids (404).
  */
-@ActiveProfiles("test") // in-memory database, see application-test.properties
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ShotBoardIntegrationTest // in-memory database, see application-test.properties
 class MoviesControllerIntegrationTests {
 
     @Autowired

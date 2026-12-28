@@ -1,0 +1,14 @@
+{
+  "request" : "POST /api/movies",
+  "status" : 201,
+  "location" : "/api/movies/<movie:last-train>",
+  "contentType" : "application/json",
+  "body" : {
+    "title" : "Last Train (working title)",
+    "description" : null,
+    "director" : null,
+    "genre" : "Drama",
+    "id" : "<movie:last-train>",
+    "sceneCount" : 0
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "request" : "POST /api/shots/<shot:1.2>/frame",
+  "status" : 200,
+  "contentType" : "application/json",
+  "body" : {
+    "number" : 2,
+    "description" : "Close-up on character's face",
+    "cameraAngle" : "CLOSE_UP",
+    "durationSeconds" : 4,
+    "location" : "Gara de Nord",
+    "code" : "1.2",
+    "dialogue" : "I'm too late...",
+    "frameImage" : "shot-<shot:1.2>.png",
+    "frameUrl" : "/api/shots/<shot:1.2>/frame",
+    "hasFrame" : true,
+    "id" : "<shot:1.2>",
+    "sceneId" : "<scene:1>"
+  }
+}
