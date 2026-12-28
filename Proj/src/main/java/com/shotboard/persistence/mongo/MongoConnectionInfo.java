@@ -102,7 +102,7 @@ public class MongoConnectionInfo implements MongoClientSettingsBuilderCustomizer
 
     /**
      * The connection string with the password replaced by {@code ****}:
-     * {@code mongodb+srv://user:secret@host/db} → {@code mongodb+srv://user:****@host/db}.
+     * {@code mongodb+srv://user:<password>@host/db} → {@code mongodb+srv://user:****@host/db}.
      * (The MongoDB driver accepts the special characters of a password only URL-encoded, so the
      * user and the password always end at the last {@code @} before the first {@code /} or {@code ?}.)
      */

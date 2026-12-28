@@ -2,6 +2,7 @@ package com.shotboard.visitor;
 
 import com.shotboard.dto.TreeNode;
 import com.shotboard.models.*;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -12,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Unit tests of the Composite + Visitor structure, on entities built in memory (no database).
  */
+@Tag("unit")
 class TreeBuilderVisitorTests {
 
     private static Movie exampleMovie() {

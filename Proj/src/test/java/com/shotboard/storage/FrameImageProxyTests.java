@@ -2,6 +2,7 @@ package com.shotboard.storage;
 
 import com.mongodb.client.gridfs.model.GridFSFile;
 import org.bson.BsonObjectId;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.mongodb.gridfs.GridFsOperations;
 import org.springframework.data.mongodb.gridfs.GridFsResource;
@@ -20,6 +21,7 @@ import static org.mockito.Mockito.when;
 /**
  * Unit tests of the Proxy pattern: the proxy answers metadata without downloading the image from GridFS.
  */
+@Tag("unit")
 class FrameImageProxyTests {
 
     private static final byte[] BYTES = {(byte) 0x89, 'P', 'N', 'G', 1, 2, 3};
