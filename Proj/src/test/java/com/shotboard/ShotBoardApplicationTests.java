@@ -8,6 +8,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.index.IndexInfo;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -55,6 +57,21 @@ class ShotBoardApplicationTests {
         assertEquals(1, ((Number) pong.get("ok")).intValue());
         String database = mongo.getDb().getName();
         assertTrue(database.startsWith(MongoTestSupport.DATABASE_PREFIX), database);
+    }
+
+    @Test
+    void theHealthEndpointReportsTheDatabase() throws Exception {
+        HttpResponse<String> health = get("/actuator/health");
+        assertEquals(200, health.statusCode(), health.body());
+        JsonNode body = JsonMapper.builder().build().readTree(health.body());
+        assertEquals("UP", body.path("status").asString(), health.body());
+        assertEquals("UP", body.path("components").path("mongo").path("status").asString(), health.body());
+    }
+
+    @Test
+    void onlyTheHealthEndpointIsExposed() throws Exception {
+        assertEquals(404, get("/actuator/env").statusCode());
+        assertEquals(404, get("/actuator/beans").statusCode());
     }
 
     @Test

@@ -13,3 +13,6 @@ uploads/
 
 ### VS Code ###
 .vscode/
+
+### The connection string of the remote MongoDB (contains the password) ###
+shotboard-secrets.properties

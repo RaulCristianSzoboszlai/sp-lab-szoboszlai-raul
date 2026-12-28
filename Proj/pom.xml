@@ -16,6 +16,8 @@
 
 	<properties>
 		<java.version>21</java.version>
+		<!-- the tests tagged "remote" use the real remote database (MONGODB_URI): only with ./mvnw test -Premote -->
+		<excludedGroups>remote</excludedGroups>
 	</properties>
 
 	<dependencies>
@@ -31,6 +33,11 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-data-mongodb</artifactId>
+		</dependency>
+		<!-- /actuator/health: is the application up and is the remote MongoDB reachable -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
 		</dependency>
 
 		<dependency>
@@ -59,5 +66,17 @@
 			</plugin>
 		</plugins>
 	</build>
+
+	<profiles>
+		<!-- ./mvnw test -Premote: only the tests against the remote database (MongoDB Atlas, a VM),
+		     read from MONGODB_URI or shotboard-secrets.properties; they use the database "shotboard_test" -->
+		<profile>
+			<id>remote</id>
+			<properties>
+				<groups>remote</groups>
+				<excludedGroups></excludedGroups>
+			</properties>
+		</profile>
+	</profiles>
 
 </project>
