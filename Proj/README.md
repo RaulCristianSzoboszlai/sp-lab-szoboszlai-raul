@@ -26,7 +26,7 @@ labs (see [Design patterns](#design-patterns)). The original idea is in [`PROJEC
 | Persistence | MongoDB 8 through Spring Data MongoDB, images in GridFS (local, in Docker, or on another machine such as MongoDB Atlas) |
 | Frontend | HTML + CSS + vanilla JavaScript (ES modules, `fetch`, `EventSource`); no frameworks, no CDNs, works offline |
 | Build | Maven (wrapper included) |
-| Tests | JUnit 5, Mockito, Spring Boot Test, Testcontainers (a throwaway MongoDB in Docker), JaCoCo (code coverage) |
+| Tests | JUnit 5, Mockito, Spring Boot Test, Testcontainers (a throwaway MongoDB in Docker), Playwright (the web interface in a real browser), JaCoCo (code coverage) |
 
 ## Running
 
@@ -130,6 +130,8 @@ cd Proj
 ./mvnw test                              # the unit tests: a few seconds, no Docker, no database
 ./mvnw verify                            # all the tests + the coverage check
 ./mvnw verify "-Dit.groups=regression"   # the unit tests, then only the non-regression tests
+./mvnw verify "-Dit.groups=validation"   # the unit tests, then only the validation tests
+./mvnw verify -Pe2e                      # all the tests + the web interface in a real browser (see below)
 ./mvnw verify -Premote                   # the unit tests, then the test against the remote database (see below)
 
 ./mvnw test "-Dtest=ShotCommandsTests"                     # one unit test class
@@ -140,7 +142,7 @@ cd Proj
 the unit tests in the `test` phase, **Failsafe** runs the tests that need the application and a MongoDB in the
 `integration-test` phase. A test class without a tag runs with the unit tests, so it cannot be forgotten.
 
-The integration and non-regression tests need a MongoDB server, chosen by `MongoTestSupport`:
+The integration, non-regression, validation and end-to-end tests need a MongoDB server, chosen by `MongoTestSupport`:
 
 * by default **Testcontainers** starts a `mongo:8` container (Docker must be running) and removes it at the end;
 * without Docker, point the tests to a MongoDB of your own:
@@ -158,6 +160,8 @@ test database is configured in one place.
 | Unit | `commands/`, `controllers/`, `models/`, `observer/`, `persistence/`, `storage/`, `strategy/`, `visitor/` | `unit` | single classes, without Spring and without a database (see below) |
 | Integration | `src/test/java/com/shotboard/**/*IntegrationTests.java` | `integration` | each endpoint over HTTP, with the real application and database; `MongoAdaptersIntegrationTests` checks the documents in MongoDB (numeric ids, links, cascade delete, unique indexes), `FrameStorageIntegrationTests` the images in GridFS (metadata, chunks, replace, delete) |
 | Non-regression | `src/test/java/com/shotboard/regression/` | `regression` | the REST API behaves exactly as before a refactoring (see below) |
+| Validation | `src/test/java/com/shotboard/validation/` | `validation` | the application does what the user asked for: one scenario per requirement (see below) |
+| End-to-end | `src/test/java/com/shotboard/e2e/` | `e2e` | the web interface, in a real browser; not part of `./mvnw verify` (see below) |
 | Remote database | `src/test/java/com/shotboard/remote/` | `remote` | the application on the real remote MongoDB (Atlas, a VM); not part of `./mvnw verify` |
 
 #### Unit tests and code coverage
@@ -186,6 +190,39 @@ JUnit 5 tests of one class at a time; everything around it is a **Mockito** mock
 `./mvnw verify` fails if the unit tests alone cover less than **80% of the lines** in any of the packages `commands`,
 `persistence`, `persistence.mongo`, `storage`, `strategy` and `visitor`. The controllers are not in the list: they only
 translate HTTP to commands and are tested over HTTP by the integration tests.
+
+#### Validation tests
+
+They check the **requirements**, not the code. [`docs/VALIDATION_PLAN.md`](docs/VALIDATION_PLAN.md) lists the 20
+requirements taken from the project idea (`REQ-01` ... `REQ-20`) and the traceability matrix requirement → test → result.
+
+* **Acceptance tests** (`validation/`): black-box *Given / When / Then* scenarios, only through HTTP, one class for each
+  functionality (`add`, `view`, `summary`) and one for the non-functional requirements. For example, the test of
+  `REQ-16` starts the application, creates a storyboard, stops the application, starts it again and expects the same
+  storyboard and image.
+* **End-to-end tests** (`e2e/`): **Playwright** opens the web interface in Chromium, without a window, and clicks and
+  types like a user: plans a movie from the first form to the summary, deletes a shot, corrects a wrong form, and
+  watches a change made in one tab appear in the other. When a test fails, `target/e2e-screenshots/` contains a
+  picture of every open tab.
+
+```bash
+./mvnw verify -Pe2e                      # all the tests, then the ones in the browser
+./mvnw verify -Pe2e "-Dit.groups=e2e"    # the unit tests, then only the ones in the browser
+```
+
+The first run with `-Pe2e` downloads the Playwright driver (about 230 MB) and Chromium; the next ones use the copies
+kept on this computer. Without the profile nothing of this is downloaded.
+
+#### HTML reports
+
+After a run, this turns its results into web pages (it does not run the tests again):
+
+```bash
+./mvnw surefire-report:report-only surefire-report:failsafe-report-only
+```
+
+`target/reports/surefire.html` has the unit tests, `target/reports/failsafe.html` the others
+(the validation tests with the id of their requirement).
 
 #### Test against the remote database
 
@@ -296,6 +333,7 @@ Proj/
 ├── docker-compose.yml                  MongoDB 8 in Docker, for this computer or a VM
 ├── shotboard-secrets.properties.example  template of shotboard-secrets.properties (MONGODB_URI, never committed)
 ├── PROJECT_IDEA.md                     the original project idea
+├── docs/VALIDATION_PLAN.md             the requirements and the tests that validate them
 └── src/
     ├── main/java/com/shotboard/
     │   ├── ShotBoardApplication.java   entry point + CORS configuration
@@ -316,6 +354,7 @@ Proj/
     │   ├── application.properties
     │   └── static/        index.html, css/style.css, js/api.js, js/app.js
     ├── test/java/         integration tests (HTTP on a random port), regression/ (non-regression tests), unit tests,
+    │                      validation/ (acceptance tests), e2e/ (the web interface in a browser),
     │                      remote/ (test against the remote database),
     │                      MongoTestSupport (throwaway MongoDB database for every test context)
     └── test/resources/    application-test.properties, regression/golden/ (recorded API responses)
@@ -356,3 +395,4 @@ Each feature was developed on its own branch and merged into `main` through a pu
 | #20 | `proj-remote-db` | remote database: MongoDB Atlas connection, health check and remote test |
 | #21 | `proj-gridfs-frames` | storyboard frames stored in MongoDB GridFS instead of the local disk |
 | #22 | `proj-unit-tests` | unit tests with JUnit 5 and Mockito, separate unit / integration test steps, JaCoCo coverage |
+| #23 | `proj-validation-tests` | validation plan, acceptance tests for every requirement, end-to-end tests of the web interface |
