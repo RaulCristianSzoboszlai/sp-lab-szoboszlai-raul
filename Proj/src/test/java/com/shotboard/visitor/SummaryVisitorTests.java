@@ -7,6 +7,7 @@ import com.shotboard.strategy.GroupByCameraAngleStrategy;
 import com.shotboard.strategy.GroupByLocationStrategy;
 import com.shotboard.strategy.GroupByTimeOfDayStrategy;
 import com.shotboard.strategy.ShotGroupingStrategy;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -16,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Unit tests of the summary computed by the {@link SummaryVisitor}, on entities built in memory (no database).
  */
+@Tag("unit")
 class SummaryVisitorTests {
 
     private static final List<ShotGroupingStrategy> STRATEGIES = List.of(

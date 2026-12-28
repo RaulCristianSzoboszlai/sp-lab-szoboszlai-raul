@@ -42,8 +42,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * application ({@code MONGODB_URI} or {@code shotboard-secrets.properties}), but the database
  * {@value #DATABASE}, so the real data in {@code shotboard} is never touched. The database is dropped at the end.
  * <p>
- * Not part of {@code ./mvnw test} (tag {@code remote}, excluded in {@code pom.xml}), because it needs the
- * network and the password. Run it with {@code ./mvnw test -Premote}; without a connection string it is skipped.
+ * Not part of {@code ./mvnw verify} (tag {@code remote}, see {@code pom.xml}), because it needs the
+ * network and the password. Run it with {@code ./mvnw verify -Premote}; without a connection string it is skipped.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "spring.mongodb.database=" + RemoteMongoConnectionTests.DATABASE, // instead of the one in the URI

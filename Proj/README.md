@@ -26,7 +26,7 @@ labs (see [Design patterns](#design-patterns)). The original idea is in [`PROJEC
 | Persistence | MongoDB 8 through Spring Data MongoDB, images in GridFS (local, in Docker, or on another machine such as MongoDB Atlas) |
 | Frontend | HTML + CSS + vanilla JavaScript (ES modules, `fetch`, `EventSource`); no frameworks, no CDNs, works offline |
 | Build | Maven (wrapper included) |
-| Tests | JUnit 5, Spring Boot Test, Testcontainers (a throwaway MongoDB in Docker) |
+| Tests | JUnit 5, Mockito, Spring Boot Test, Testcontainers (a throwaway MongoDB in Docker), JaCoCo (code coverage) |
 
 ## Running
 
@@ -127,17 +127,25 @@ with the original H2 database.
 
 ```bash
 cd Proj
-./mvnw test                          # all the tests
-./mvnw test -Dgroups=regression      # only the non-regression tests
-./mvnw test -Premote                 # only the test against the remote database (see below)
+./mvnw test                              # the unit tests: a few seconds, no Docker, no database
+./mvnw verify                            # all the tests + the coverage check
+./mvnw verify "-Dit.groups=regression"   # the unit tests, then only the non-regression tests
+./mvnw verify -Premote                   # the unit tests, then the test against the remote database (see below)
+
+./mvnw test "-Dtest=ShotCommandsTests"                     # one unit test class
+./mvnw verify "-Dit.test=GoldenMasterRegressionTests"      # one class of the others
 ```
 
-The integration tests need a MongoDB server, chosen by `MongoTestSupport`:
+(The quotes are needed in PowerShell.) The build has two test steps, separated by the JUnit 5 tags: **Surefire** runs
+the unit tests in the `test` phase, **Failsafe** runs the tests that need the application and a MongoDB in the
+`integration-test` phase. A test class without a tag runs with the unit tests, so it cannot be forgotten.
+
+The integration and non-regression tests need a MongoDB server, chosen by `MongoTestSupport`:
 
 * by default **Testcontainers** starts a `mongo:8` container (Docker must be running) and removes it at the end;
 * without Docker, point the tests to a MongoDB of your own:
-  `SHOTBOARD_TEST_MONGO_URI=mongodb://localhost:27017 ./mvnw test`
-  (PowerShell: `$env:SHOTBOARD_TEST_MONGO_URI="mongodb://localhost:27017"; ./mvnw test`).
+  `SHOTBOARD_TEST_MONGO_URI=mongodb://localhost:27017 ./mvnw verify`
+  (PowerShell: `$env:SHOTBOARD_TEST_MONGO_URI="mongodb://localhost:27017"; ./mvnw verify`).
 
 Every Spring test context gets its own empty database, `shotboard_test_<random>`, dropped when the tests end, so
 the tests never touch your real data (movies or frames). The `test` profile
@@ -147,10 +155,37 @@ test database is configured in one place.
 
 | Kind | Where | Tag | What it checks |
 |---|---|---|---|
+| Unit | `commands/`, `controllers/`, `models/`, `observer/`, `persistence/`, `storage/`, `strategy/`, `visitor/` | `unit` | single classes, without Spring and without a database (see below) |
 | Integration | `src/test/java/com/shotboard/**/*IntegrationTests.java` | `integration` | each endpoint over HTTP, with the real application and database; `MongoAdaptersIntegrationTests` checks the documents in MongoDB (numeric ids, links, cascade delete, unique indexes), `FrameStorageIntegrationTests` the images in GridFS (metadata, chunks, replace, delete) |
 | Non-regression | `src/test/java/com/shotboard/regression/` | `regression` | the REST API behaves exactly as before a refactoring (see below) |
-| Unit | `commands/`, `persistence/mongo/`, `storage/`, `strategy/`, `visitor/` | | single classes, without Spring |
-| Remote database | `src/test/java/com/shotboard/remote/` | `remote` | the application on the real remote MongoDB (Atlas, a VM); not part of `./mvnw test` |
+| Remote database | `src/test/java/com/shotboard/remote/` | `remote` | the application on the real remote MongoDB (Atlas, a VM); not part of `./mvnw verify` |
+
+#### Unit tests and code coverage
+
+JUnit 5 tests of one class at a time; everything around it is a **Mockito** mock.
+
+* **Commands**: every command with mock repositories and a mock frame storage. Besides the result they check what must
+  *not* happen (`never()`: nothing is saved when the data is invalid) and the order (`InOrder`: an image is deleted
+  only after the database delete succeeded). `CommandContextTests` covers the validation helpers with their boundary
+  values (`@ParameterizedTest`: 2000 / 2001 characters, 0, -1). `CommandsTests` runs the commands together, on
+  in-memory repositories.
+* **Persistence**: the three adapters (insert or replace, cascades, order of the deletes), `StoryboardAssembler` (the
+  tree rebuilt from flat documents, with three queries), `DocumentMapper` (no field lost), `SequenceGenerator` (one
+  atomic increment).
+* **Storage**: accepted and rejected files, PNG→JPG replacement, a failed upload keeps the old image, the lazy proxy.
+* **Others**: the models (labels, codes, links), the visitors, the strategies, the observers (a browser that is gone
+  does not fail the request) and the error responses.
+
+**JaCoCo** measures the coverage. Open in a browser after a run:
+
+| Report | Made by | Covers |
+|---|---|---|
+| `target/site/jacoco/index.html` | `./mvnw test` | the unit tests alone |
+| `target/site/jacoco-all/index.html` | `./mvnw verify` | all the tests |
+
+`./mvnw verify` fails if the unit tests alone cover less than **80% of the lines** in any of the packages `commands`,
+`persistence`, `persistence.mongo`, `storage`, `strategy` and `visitor`. The controllers are not in the list: they only
+translate HTTP to commands and are tested over HTTP by the integration tests.
 
 #### Test against the remote database
 
@@ -159,7 +194,7 @@ test database is configured in one place.
 touched; the database is dropped at the end. It checks that the configured server is the one used and answers a
 `ping`, that `/actuator/health` sees it, and creates, reads, updates and deletes a movie with a scene, a shot and its storyboard frame
 through the REST API, looking at the documents in the remote collections. It needs the network and the password,
-so it is excluded from `./mvnw test` (tag `remote`) and runs only with `./mvnw test -Premote`; without a
+so it is not part of `./mvnw verify` (tag `remote`) and runs only with `./mvnw verify -Premote`; without a
 connection string it is skipped.
 
 #### Non-regression tests
@@ -182,7 +217,7 @@ the behaviour of the application.
 When an API change is **intended**, record the golden files again and review the diff before committing:
 
 ```bash
-./mvnw test -Dgroups=regression -Dregression.record=true
+./mvnw verify "-Dit.groups=regression" "-Dregression.record=true"
 git diff src/test/resources/regression/golden
 ```
 
@@ -320,3 +355,4 @@ Each feature was developed on its own branch and merged into `main` through a pu
 | #19 | `proj-mongodb` | persistence on MongoDB: document repositories behind the same adapters |
 | #20 | `proj-remote-db` | remote database: MongoDB Atlas connection, health check and remote test |
 | #21 | `proj-gridfs-frames` | storyboard frames stored in MongoDB GridFS instead of the local disk |
+| #22 | `proj-unit-tests` | unit tests with JUnit 5 and Mockito, separate unit / integration test steps, JaCoCo coverage |

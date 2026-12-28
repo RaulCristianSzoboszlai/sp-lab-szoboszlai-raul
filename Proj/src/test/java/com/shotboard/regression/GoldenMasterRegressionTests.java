@@ -37,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.fail;
  * the order of the properties of an object does not.
  * <p>
  * To record the files again (only when a change of the API is intended):
- * {@code ./mvnw test -Dgroups=regression -Dregression.record=true}, then review the diff before committing.
+ * {@code ./mvnw verify "-Dit.groups=regression" "-Dregression.record=true"}, then review the diff before committing.
  */
 @ShotBoardIntegrationTest
 @Tag("regression")

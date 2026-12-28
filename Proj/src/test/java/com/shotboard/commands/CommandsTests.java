@@ -13,6 +13,7 @@ import com.shotboard.storage.FrameStorage;
 import com.shotboard.strategy.GroupByCameraAngleStrategy;
 import com.shotboard.strategy.GroupByLocationStrategy;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.gridfs.GridFsCriteria;
@@ -37,6 +38,7 @@ import static org.mockito.Mockito.verify;
  * thanks to the Adapter pattern the commands depend only on the {@code CrudRepository} target interfaces,
  * so they run here without Spring and without a database.
  */
+@Tag("unit")
 class CommandsTests {
 
     /**

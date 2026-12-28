@@ -4,6 +4,7 @@ import com.shotboard.models.CameraAngle;
 import com.shotboard.models.Scene;
 import com.shotboard.models.Shot;
 import com.shotboard.models.TimeOfDay;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -11,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * Unit tests of the concrete grouping strategies (Strategy pattern).
  */
+@Tag("unit")
 class GroupingStrategiesTests {
 
     private static Shot shot(CameraAngle angle, String location) {
