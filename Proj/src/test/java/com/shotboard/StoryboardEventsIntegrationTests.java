@@ -7,9 +7,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.env.Environment;
-import org.springframework.test.context.ActiveProfiles;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -30,8 +28,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Observer pattern: every change made through the REST API is announced by the {@link StoryboardChangeSubject}
  * and pushed to the browsers listening on {@code GET /api/events}.
  */
-@ActiveProfiles("test") // in-memory database, see application-test.properties
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ShotBoardIntegrationTest // in-memory database, see application-test.properties
 class StoryboardEventsIntegrationTests {
 
     @Autowired

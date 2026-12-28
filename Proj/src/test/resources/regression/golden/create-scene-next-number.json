@@ -1,0 +1,15 @@
+{
+  "request" : "POST /api/movies/<movie:last-train>/scenes",
+  "status" : 201,
+  "location" : "/api/scenes/<scene:3>",
+  "contentType" : "application/json",
+  "body" : {
+    "number" : 3,
+    "title" : "Arrival",
+    "description" : null,
+    "id" : "<scene:3>",
+    "movieId" : "<movie:last-train>",
+    "shotCount" : 0,
+    "timeOfDay" : "NIGHT"
+  }
+}

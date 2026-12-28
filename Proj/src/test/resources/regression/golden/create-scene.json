@@ -1,0 +1,15 @@
+{
+  "request" : "POST /api/movies/<movie:last-train>/scenes",
+  "status" : 201,
+  "location" : "/api/scenes/<scene:2>",
+  "contentType" : "application/json",
+  "body" : {
+    "number" : 2,
+    "title" : "Inside the train",
+    "description" : "He jumped on the last wagon after all; a quiet ride through the city lights.",
+    "id" : "<scene:2>",
+    "movieId" : "<movie:last-train>",
+    "shotCount" : 0,
+    "timeOfDay" : "NIGHT"
+  }
+}

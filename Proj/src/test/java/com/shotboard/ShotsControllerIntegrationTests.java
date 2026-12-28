@@ -4,9 +4,7 @@ import com.shotboard.storage.FrameStorage;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.env.Environment;
-import org.springframework.test.context.ActiveProfiles;
 
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
@@ -17,8 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * Integration tests of the shot endpoints and of the storyboard frame upload / download / cleanup.
  */
-@ActiveProfiles("test") // in-memory database + temporary upload folder, see application-test.properties
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ShotBoardIntegrationTest // in-memory database + temporary upload folder, see application-test.properties
 class ShotsControllerIntegrationTests {
 
     @Autowired

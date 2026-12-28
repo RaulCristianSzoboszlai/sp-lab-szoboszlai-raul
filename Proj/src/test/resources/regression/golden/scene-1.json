@@ -1,0 +1,14 @@
+{
+  "request" : "GET /api/scenes/<scene:1>",
+  "status" : 200,
+  "contentType" : "application/json",
+  "body" : {
+    "number" : 1,
+    "title" : "Train station",
+    "description" : "The main character arrives on an empty platform just as the last train departs.",
+    "id" : "<scene:1>",
+    "movieId" : "<movie:last-train>",
+    "shotCount" : 3,
+    "timeOfDay" : "NIGHT"
+  }
+}

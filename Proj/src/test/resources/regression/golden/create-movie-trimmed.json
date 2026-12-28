@@ -1,0 +1,14 @@
+{
+  "request" : "POST /api/movies",
+  "status" : 201,
+  "location" : "/api/movies/<movie:empty>",
+  "contentType" : "application/json",
+  "body" : {
+    "title" : "Untitled",
+    "description" : null,
+    "director" : null,
+    "genre" : null,
+    "id" : "<movie:empty>",
+    "sceneCount" : 0
+  }
+}

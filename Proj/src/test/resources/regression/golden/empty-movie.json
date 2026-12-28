@@ -1,0 +1,13 @@
+{
+  "request" : "GET /api/movies/<movie:empty>",
+  "status" : 200,
+  "contentType" : "application/json",
+  "body" : {
+    "title" : "Untitled",
+    "description" : null,
+    "director" : null,
+    "genre" : null,
+    "id" : "<movie:empty>",
+    "sceneCount" : 0
+  }
+}

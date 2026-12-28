@@ -1,0 +1,20 @@
+{
+  "request" : "POST /api/scenes/<scene:2>/shots",
+  "status" : 201,
+  "location" : "/api/shots/<shot:2.1>",
+  "contentType" : "application/json",
+  "body" : {
+    "number" : 1,
+    "description" : "Passenger looking out of the window",
+    "cameraAngle" : "MEDIUM",
+    "durationSeconds" : 10,
+    "location" : "Train wagon",
+    "code" : "2.1",
+    "dialogue" : null,
+    "frameImage" : null,
+    "frameUrl" : null,
+    "hasFrame" : false,
+    "id" : "<shot:2.1>",
+    "sceneId" : "<scene:2>"
+  }
+}
