@@ -1,30 +1,37 @@
 package com.shotboard.storage;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import com.mongodb.client.gridfs.model.GridFSFile;
+import org.springframework.data.mongodb.gridfs.GridFsOperations;
+
 import java.time.Instant;
 
 /**
  * Proxy pattern - Proxy participant (virtual proxy): has the same interface as the {@link RealFrameImage},
- * answers the cheap questions (name, type, size, last modification) from the file system metadata,
- * and creates the real image - reading all its bytes - only the first time {@link #getContent()} is called.
+ * answers the cheap questions (name, type, size, last modification) from the metadata document of the image
+ * ({@code fs.files}), and creates the real image - downloading all its bytes from {@code fs.chunks} - only the
+ * first time {@link #getContent()} is called.
  * <p>
  * Thanks to it, the frame endpoint can answer "304 Not Modified" to a browser that already has the image
- * cached, without ever loading the file in memory.
+ * cached, without ever downloading the image from the remote database.
  */
 public class FrameImageProxy implements FrameImage {
 
-    private final Path path;
+    private final String filename;
+    private final GridFSFile file;
+    private final GridFsOperations gridFs;
     private RealFrameImage realImage;
 
-    public FrameImageProxy(Path path) {
-        this.path = path;
+    /**
+     * @param file metadata of the stored image; null when there is no image with this name
+     */
+    FrameImageProxy(String filename, GridFSFile file, GridFsOperations gridFs) {
+        this.filename = filename;
+        this.file = file;
+        this.gridFs = gridFs;
     }
 
     public boolean exists() {
-        return Files.isRegularFile(path);
+        return file != null;
     }
 
     /**
@@ -36,47 +43,37 @@ public class FrameImageProxy implements FrameImage {
 
     @Override
     public String getFilename() {
-        return path.getFileName().toString();
+        return filename;
     }
 
     @Override
     public String getContentType() {
-        return FrameStorage.contentTypeOf(getFilename());
+        return FrameStorage.contentTypeOf(filename);
     }
 
     @Override
     public long getSize() {
-        if (realImage != null) {
-            return realImage.getSize();
-        }
-        try {
-            return Files.size(path);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        return metadata().getLength();
     }
 
     @Override
     public Instant getLastModified() {
-        if (realImage != null) {
-            return realImage.getLastModified();
-        }
-        try {
-            return Files.getLastModifiedTime(path).toInstant();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        return metadata().getUploadDate().toInstant();
     }
 
     @Override
     public byte[] getContent() {
-        return loadImage().getContent();
+        if (realImage == null) {
+            // getResource already contacts the database, so it is not called before the content is needed
+            realImage = new RealFrameImage(gridFs.getResource(metadata()));
+        }
+        return realImage.getContent();
     }
 
-    private RealFrameImage loadImage() {
-        if (realImage == null) {
-            realImage = new RealFrameImage(path);
+    private GridFSFile metadata() {
+        if (file == null) {
+            throw new IllegalStateException("The storyboard frame " + filename + " does not exist");
         }
-        return realImage;
+        return file;
     }
 }

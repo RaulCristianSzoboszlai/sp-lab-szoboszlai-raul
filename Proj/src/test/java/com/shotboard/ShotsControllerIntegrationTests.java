@@ -7,15 +7,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
 
 import java.net.http.HttpResponse;
-import java.nio.file.Files;
-import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * Integration tests of the shot endpoints and of the storyboard frame upload / download / cleanup.
  */
-@ShotBoardIntegrationTest // in-memory database + temporary upload folder, see application-test.properties
+@ShotBoardIntegrationTest
 class ShotsControllerIntegrationTests {
 
     @Autowired
@@ -49,10 +47,6 @@ class ShotsControllerIntegrationTests {
                 "{\"description\":\"Wide shot of empty platform\",\"cameraAngle\":\"WIDE\",\"durationSeconds\":8}");
         assertEquals(201, created.statusCode(), created.body());
         return ApiClient.idFromLocation(created);
-    }
-
-    private Path frameFile(String filename) {
-        return frameStorage.getRoot().resolve(filename);
     }
 
     @Test
@@ -147,7 +141,7 @@ class ShotsControllerIntegrationTests {
         assertTrue(uploaded.body().contains("\"frameImage\":\"shot-" + shotId + ".png\""), uploaded.body());
         assertTrue(uploaded.body().contains("\"hasFrame\":true"), uploaded.body());
         assertTrue(uploaded.body().contains("\"frameUrl\":\"/api/shots/" + shotId + "/frame\""), uploaded.body());
-        assertTrue(Files.exists(frameFile("shot-" + shotId + ".png")));
+        assertTrue(frameStorage.exists("shot-" + shotId + ".png"));
 
         HttpResponse<byte[]> frame = api.getBytes("/api/shots/" + shotId + "/frame");
         assertEquals(200, frame.statusCode());
@@ -166,7 +160,7 @@ class ShotsControllerIntegrationTests {
         HttpResponse<String> replaced = api.upload("/api/shots/" + shotId + "/frame", "file", "frame.jpg", "image/jpeg", jpg);
         assertEquals(200, replaced.statusCode(), replaced.body());
         assertTrue(replaced.body().contains("\"frameImage\":\"shot-" + shotId + ".jpg\""), replaced.body());
-        assertFalse(Files.exists(frameFile("shot-" + shotId + ".png")));
+        assertFalse(frameStorage.exists("shot-" + shotId + ".png"));
         HttpResponse<byte[]> jpgFrame = api.getBytes("/api/shots/" + shotId + "/frame");
         assertEquals("image/jpeg", jpgFrame.headers().firstValue("Content-Type").orElseThrow());
         assertArrayEquals(jpg, jpgFrame.body());
@@ -177,7 +171,7 @@ class ShotsControllerIntegrationTests {
 
         // DELETE the frame only
         assertEquals(204, api.send("DELETE", "/api/shots/" + shotId + "/frame", null).statusCode());
-        assertFalse(Files.exists(frameFile("shot-" + shotId + ".jpg")));
+        assertFalse(frameStorage.exists("shot-" + shotId + ".jpg"));
         assertEquals(404, api.getBytes("/api/shots/" + shotId + "/frame").statusCode());
         assertEquals(404, api.send("DELETE", "/api/shots/" + shotId + "/frame", null).statusCode());
     }
@@ -216,17 +210,17 @@ class ShotsControllerIntegrationTests {
         long shotInOtherScene = createShot(otherSceneId);
         api.upload("/api/shots/" + shotInScene + "/frame", "file", "a.png", "image/png", TestImages.png());
         api.upload("/api/shots/" + shotInOtherScene + "/frame", "file", "b.jpg", "image/jpeg", TestImages.jpg());
-        Path first = frameFile("shot-" + shotInScene + ".png");
-        Path second = frameFile("shot-" + shotInOtherScene + ".jpg");
-        assertTrue(Files.exists(first) && Files.exists(second));
+        String first = "shot-" + shotInScene + ".png";
+        String second = "shot-" + shotInOtherScene + ".jpg";
+        assertTrue(frameStorage.exists(first) && frameStorage.exists(second));
 
         assertEquals(204, api.send("DELETE", "/api/scenes/" + sceneId, null).statusCode());
         assertEquals(404, api.send("GET", "/api/shots/" + shotInScene, null).statusCode());
-        assertFalse(Files.exists(first));
-        assertTrue(Files.exists(second));
+        assertFalse(frameStorage.exists(first));
+        assertTrue(frameStorage.exists(second));
 
         assertEquals(204, api.send("DELETE", "/api/movies/" + movieId, null).statusCode());
         assertEquals(404, api.send("GET", "/api/shots/" + shotInOtherScene, null).statusCode());
-        assertFalse(Files.exists(second));
+        assertFalse(frameStorage.exists(second));
     }
 }

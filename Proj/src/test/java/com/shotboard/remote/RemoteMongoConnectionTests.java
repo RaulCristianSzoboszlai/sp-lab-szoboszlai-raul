@@ -1,6 +1,7 @@
 package com.shotboard.remote;
 
 import com.shotboard.ApiClient;
+import com.shotboard.TestImages;
 import com.shotboard.persistence.mongo.MongoConnectionInfo;
 import com.shotboard.persistence.mongo.MovieDocument;
 import com.shotboard.persistence.mongo.SceneDocument;
@@ -32,6 +33,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -149,6 +151,17 @@ class RemoteMongoConnectionTests {
         assertEquals(1, mongo.count(Query.query(Criteria.where("movieId").is(movieId)), SceneDocument.class));
         assertEquals(1, mongo.count(Query.query(Criteria.where("sceneId").is(sceneId)), ShotDocument.class));
 
+        // the storyboard frame is stored in the remote database too (GridFS)
+        byte[] png = TestImages.png();
+        String framePath = "/api/shots/" + shotId + "/frame";
+        HttpResponse<String> uploaded = api.upload(framePath, "file", "frame.png", "image/png", png);
+        assertEquals(200, uploaded.statusCode(), uploaded.body());
+        assertEquals(1, mongo.getCollection("fs.files").countDocuments());
+        HttpResponse<byte[]> frame = api.getBytes(framePath);
+        assertArrayEquals(png, frame.body());
+        assertEquals(304, api.getBytes(framePath, "If-Modified-Since",
+                frame.headers().firstValue("Last-Modified").orElseThrow()).statusCode());
+
         // read back the whole tree and the summary
         HttpResponse<String> tree = api.send("GET", "/api/movies/" + movieId + "/tree", null);
         assertEquals(200, tree.statusCode());
@@ -162,10 +175,12 @@ class RemoteMongoConnectionTests {
         assertEquals(200, updated.statusCode(), updated.body());
         assertTrue(api.send("GET", "/api/shots/" + shotId, null).body().contains("Close-up of the ticket"));
 
-        // delete the movie: the scene and the shot go with it
+        // delete the movie: the scene, the shot and its frame go with it
         assertEquals(204, api.send("DELETE", "/api/movies/" + movieId, null).statusCode());
         assertEquals(404, api.send("GET", "/api/movies/" + movieId, null).statusCode());
         assertEquals(0, mongo.count(Query.query(Criteria.where("movieId").is(movieId)), SceneDocument.class));
         assertEquals(0, mongo.count(Query.query(Criteria.where("sceneId").is(sceneId)), ShotDocument.class));
+        assertEquals(0, mongo.getCollection("fs.files").countDocuments());
+        assertEquals(0, mongo.getCollection("fs.chunks").countDocuments());
     }
 }
