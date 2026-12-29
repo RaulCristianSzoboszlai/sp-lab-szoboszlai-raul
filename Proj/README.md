@@ -16,14 +16,15 @@ Movie: "The Last Train"
 ```
 
 This is the individual project for the *Software Patterns* course. It reuses the design patterns from the
-labs (see [Design patterns](#design-patterns)). The original idea is in [`PROJECT_IDEA.md`](PROJECT_IDEA.md).
+labs (see [Design patterns](#design-patterns)). The original idea is in [`PROJECT_IDEA.md`](PROJECT_IDEA.md);
+it is kept as written at the start, so it still mentions the first version of the storage (H2 and image files on disk).
 
 ## Tech stack
 
 | Part | Technology |
 |---|---|
 | Backend | Java 21, Spring Boot 4.1 (REST API) |
-| Persistence | MongoDB 8 through Spring Data MongoDB, images in GridFS (local, in Docker, or on another machine such as MongoDB Atlas) |
+| Persistence | MongoDB through Spring Data MongoDB, images in GridFS; the database runs on another machine, in the cloud (MongoDB Atlas), or on a VM, in Docker or on this computer |
 | Frontend | HTML + CSS + vanilla JavaScript (ES modules, `fetch`, `EventSource`); no frameworks, no CDNs, works offline |
 | Build | Maven (wrapper included) |
 | Tests | JUnit 5, Mockito, Spring Boot Test, Testcontainers (a throwaway MongoDB in Docker), Playwright (the web interface in a real browser), JaCoCo (code coverage) |
@@ -368,7 +369,7 @@ Proj/
 | **Visitor** | `visitor/` | `StoryVisitor` (visitor), `TreeBuilderVisitor` and `SummaryVisitor` (concrete visitors), `Movie` / `Scene` / `Shot` (elements, `accept`) |
 | **Strategy** | `strategy/` | `ShotGroupingStrategy` (strategy), `GroupByLocationStrategy`, `GroupByCameraAngleStrategy`, `GroupByTimeOfDayStrategy` (concrete strategies), `SummaryVisitor` (context). A new grouping is one new `@Component` class |
 | **Proxy** | `storage/` | `FrameImage` (subject), `RealFrameImage` (real subject, reads the bytes), `FrameImageProxy` (virtual proxy: answers the metadata from `fs.files` and downloads the bytes from `fs.chunks` only when needed, so a `304 Not Modified` never downloads the image from the remote database) |
-| **Adapter** | `persistence/` | `CrudRepository` / `ChildCrudRepository` (targets), `MoviesRepositoryAdapter`, `ScenesRepositoryAdapter`, `ShotsRepositoryAdapter` (adapters), the Spring Data MongoDB repositories `MongoMoviesRepository`, `MongoScenesRepository`, `MongoShotsRepository` (adaptees). Moving from JPA + H2 to MongoDB replaced only the adaptees and the adapters: the commands, controllers, visitors and UI did not change |
+| **Adapter** | `persistence/` | `CrudRepository` / `ChildCrudRepository` (targets), `MoviesRepositoryAdapter`, `ScenesRepositoryAdapter`, `ShotsRepositoryAdapter` (adapters), the Spring Data MongoDB repositories `MongoMoviesRepository`, `MongoScenesRepository`, `MongoShotsRepository` (adaptees). Moving from JPA + H2 to MongoDB replaced only the adaptees and the adapters: the commands, visitors, strategies and UI did not change, and the controllers only got one more error handler (a duplicate number → 409) |
 | **Command** | `commands/` | `Command<T>` (command), `CreateMovieCommand`, `UploadFrameCommand`, ... (concrete commands), `CommandContext` (receiver side), REST controllers (client / invoker) |
 | **Observer** | `observer/` | `Subject` / `Observer`, `StoryboardChangeSubject` (concrete subject), `SseObserver` (concrete observer, one per browser), `GET /api/events` |
 | **Dependency Injection / Singleton** | everywhere | Spring singleton beans injected through constructors (repositories, `FrameStorage`, `CommandContext`, the list of strategies, the subject) |
@@ -396,3 +397,4 @@ Each feature was developed on its own branch and merged into `main` through a pu
 | #21 | `proj-gridfs-frames` | storyboard frames stored in MongoDB GridFS instead of the local disk |
 | #22 | `proj-unit-tests` | unit tests with JUnit 5 and Mockito, separate unit / integration test steps, JaCoCo coverage |
 | #23 | `proj-validation-tests` | validation plan, acceptance tests for every requirement, end-to-end tests of the web interface |
+| #24 | `proj-final-docs` | final documentation and the report of the complete verification |

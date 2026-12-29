@@ -59,9 +59,22 @@ test says directly which requirement is not met. A requirement is **accepted** w
 | REQ-19 | Wrong data is refused with a clear message, and changes nothing. |
 | REQ-20 | All of this can be done from a web interface, in a browser. |
 
+## Last complete run
+
+2026-12-29, on Windows 11. All 20 requirements are accepted.
+
+| Command | Database | Tests | Failed |
+|---|---|---|---|
+| `./mvnw clean verify -Pe2e` | `mongo:8` in Docker (Testcontainers) | 314: 154 unit, 45 integration, 93 non-regression, 18 validation, 4 end-to-end | 0 |
+| `./mvnw verify -Premote` | MongoDB Atlas, database `shotboard_test` | 3 remote (after the same 154 unit tests) | 0 |
+
+The packaged application (`java -jar`) was also started against MongoDB Atlas, on a temporary database, and used
+through the web interface in a browser: the demo movie, a new shot that appears in a second tab, its image, the
+summary, the same data after a restart of the application, and deleting the shot together with its image.
+
 ## Traceability matrix
 
-Result of the run of 2026-12-28 (acceptance and end-to-end tests on a local MongoDB 8, remote test on MongoDB Atlas).
+Results of the run above.
 
 | Requirement | Tests | Result |
 |---|---|---|
